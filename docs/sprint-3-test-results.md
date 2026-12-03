@@ -33,7 +33,20 @@ Ran the Release app at `4a7b798` with synthetic habitats and an isolated SQLite 
 
 Reef temperature displayed 23.5 °C as Normal, 28 °C as Warning, and 29 °C as Critical. The active alarm identified the reef temperature sensor and severity. The reef history window displayed UTC sensor records and alarm entries for Raised/Warning, Updated/Critical, and Resolved/Normal (S04 and the sensor/alarm portion of S05).
 
-In reef, the pump, filter, and aerator power controls switched to their off actions after enabling them. Staff applied 60% aerator output and a 22.5 °C heater target and observed both confirmations. Staff enabled the reef feeder and returned to mode selection (S03). In Visitor Mode, feeding was unavailable for kelp and available for reef. The simulated donation dispensed one portion and immediately disabled the button (I04 and S06 feeding cases). Application restart and participant timing remain unrun.
+In reef, the pump, filter, and aerator power controls switched to their off actions after enabling them. Staff applied 60% aerator output and a 22.5 °C heater target and observed both confirmations. Staff enabled the reef feeder and returned to mode selection (S03). In Visitor Mode, feeding was unavailable for kelp and available for reef. The simulated donation dispensed one portion and immediately disabled the button (I04 and S06 feeding cases).
+
+### SQLite persistence across restart
+
+Closed the desktop test process after the simulated feeding and restarted the same Release build with the same fixture and SQLite path. Staff sign-in succeeded in the new process. A separate read-only SQLite connection verified these reef records from the earlier process (I05, S05, REQ-FUN-016, REQ-NFR-005):
+
+| Record | Value | Time (UTC) |
+| --- | --- | --- |
+| Sensor reading | Temperature 29 °C | 05:36:22 |
+| Alarm | Temperature updated to Critical | 05:36:22 |
+| Equipment setting | Heater target 22.5 °C | 05:36:12 |
+| Feeding | Food dispenser event | 05:36:43 |
+
+The restart check verified records in SQLite. The timed participant usability checks and the Visitor camera scenario remain outstanding.
 
 ## Reproduce the Release run
 
