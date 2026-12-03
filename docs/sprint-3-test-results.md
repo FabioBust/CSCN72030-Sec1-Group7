@@ -17,9 +17,13 @@ The Debug and Release runs at `cc63fb7` each passed 279 tests, with zero failure
 
 This report is a working record for AG-61. Add the results of outstanding manual cases, participant counts and timings, and any defects before submitting it as the completed report.
 
+### Visitor desktop smoke test
+
+Ran the Release app at `be86cf4` on Windows with synthetic `reef` and `kelp` habitats and an isolated SQLite path. Visitor Mode opened without a code (S01). Both habitats were listed, and switching between them updated the selected name. Feeding stayed unavailable and the donation button stayed disabled for both habitats with their default disabled dispensers (S06, disabled-feeder case). Staff controls were absent (S07, screen check). Eligible feeding and cooldown cases were outside this smoke run.
+
 ### Visitor camera acceptance blocker
 
-At `be86cf4`, source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` found habitat selection and simulated feeding controls. The Visitor screen has no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
+The live Visitor screen showed no camera display for either habitat. Source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` confirmed there is no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
 
 ## Reproduce the Release run
 
