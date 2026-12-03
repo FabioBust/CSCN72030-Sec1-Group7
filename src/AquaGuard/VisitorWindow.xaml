@@ -1,12 +1,20 @@
 <Window x:Class="AquaGuard.VisitorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AquaGuard | Visitor Mode" Height="400" Width="640"
+        Title="AquaGuard | Visitor Mode" Height="650" Width="800"
         WindowStartupLocation="CenterScreen">
     <StackPanel Margin="28">
         <TextBlock Text="Visitor Mode" FontSize="24"/>
         <Label Content="_Habitat" Target="{Binding ElementName=HabitatSelection}"/>
         <ComboBox x:Name="HabitatSelection" DisplayMemberPath="Name" SelectionChanged="SelectHabitat"/>
+                <TextBlock Text="Simulated habitat camera" FontSize="18" Margin="0,16,0,8"/>
+        <Border Background="#10242C" Height="280">
+            <Grid>
+                <Image x:Name="CameraImage" Stretch="Uniform"/>
+                <TextBlock x:Name="CameraStatus" Foreground="White" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="16"/>
+            </Grid>
+        </Border>
         <TextBlock x:Name="FeedingStatus" Margin="0,8"/>
         <Button x:Name="FeedButton" Content="Simulate $2.00 donation and feed" IsEnabled="False"
                 HorizontalAlignment="Left" Padding="8" Click="Feed"/>

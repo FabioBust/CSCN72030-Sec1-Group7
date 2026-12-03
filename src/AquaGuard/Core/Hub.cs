@@ -259,8 +259,7 @@ namespace AquaGuard.Core
 
         public bool RequestVisitorFeeding(string habitatId, decimal simulatedDonationCad)
         {
-            return GetHabitat(habitatId).Equipment.OfType<FoodDispenser>().SingleOrDefault()
-                ?.TryDispense(simulatedDonationCad) == true;
+            return bus.SendVisitorFeedingRequest(GetHabitat(habitatId), simulatedDonationCad);
         }
 
         private Habitat GetHabitat(string habitatId)

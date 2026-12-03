@@ -1,3 +1,5 @@
+using System.IO;
+using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Windows.Threading;
 using AquaGuard.Core;
@@ -7,6 +9,8 @@ namespace AquaGuard;
 
 public partial class VisitorWindow : Window
 {
+    private readonly HabitatCamera camera = new(
+        Environment.GetEnvironmentVariable("AQUAGUARD_SENSOR_DATA_DIRECTORY"));
     private readonly Hub hub;
     private readonly Action returnToLogin;
     private readonly DispatcherTimer refresh = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -19,12 +23,53 @@ public partial class VisitorWindow : Window
         HabitatSelection.ItemsSource = hub.Habitats;
         HabitatSelection.SelectedIndex = hub.Habitats.Count == 0 ? -1 : 0;
         UpdateEligibility();
-        refresh.Tick += (_, _) => UpdateEligibility(updateMessage: false);
+        refresh.Tick += (_, _) =>
+        {
+            UpdateEligibility(updateMessage: false);
+            UpdateCamera();
+        };
         Loaded += (_, _) => refresh.Start();
         Closed += (_, _) => refresh.Stop();
     }
 
-    private void SelectHabitat(object sender, RoutedEventArgs e) => UpdateEligibility();
+    private void SelectHabitat(object sender, RoutedEventArgs e)
+    {
+        UpdateCamera();
+        UpdateEligibility();
+    }
+
+    private void UpdateCamera()
+    {
+        CameraImage.Source = null;
+        CameraStatus.Text = "Camera unavailable for the selected habitat.";
+        if (HabitatSelection.SelectedItem is not Habitat habitat)
+        {
+            CameraStatus.Text = "Select a habitat to view its camera.";
+            return;
+        }
+
+        string? path = camera.FindSnapshot(habitat.HabitatId);
+        if (path is null)
+            return;
+
+        try
+        {
+            using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            CameraImage.Source = image;
+            CameraStatus.Text = "";
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException
+            or NotSupportedException or FileFormatException or ArgumentException)
+        {
+            CameraStatus.Text = "Camera unavailable for the selected habitat.";
+        }
+    }
 
     private void UpdateEligibility(bool updateMessage = true)
     {
