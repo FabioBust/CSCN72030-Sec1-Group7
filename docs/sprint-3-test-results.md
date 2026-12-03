@@ -21,6 +21,8 @@ This report is a working record for AG-61. Add the results of outstanding manual
 
 Ran the Release app at `be86cf4` on Windows with synthetic `reef` and `kelp` habitats and an isolated SQLite path. Visitor Mode opened without a code (S01). Both habitats were listed, and switching between them updated the selected name. Feeding stayed unavailable and the donation button stayed disabled for both habitats with their default disabled dispensers (S06, disabled-feeder case). Staff controls were absent (S07, screen check). Eligible feeding and cooldown cases were outside this smoke run.
 
+`VisitorDashboardIntegrationTests.FeedingShowsEligibilityAndCooldownForTheSelectedHabitat` extends I04 and S06 coverage (REQ-FUN-020–023, REQ-INT-008). The WPF integration test verified availability for the Staff-enabled habitat, the one-portion success message, the matching SQLite record, and the button's disabled state until the two-hour boundary. It uses a controlled clock and exercises the window without displaying it. The Release suite with this test passed 280 tests with zero failures or skips.
+
 ### Visitor camera acceptance blocker
 
 The live Visitor screen showed no camera display for either habitat. Source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` confirmed there is no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
