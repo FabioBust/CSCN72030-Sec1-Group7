@@ -31,7 +31,9 @@ The live Visitor screen showed no camera display for either habitat. Source revi
 
 Ran the Release app at `4a7b798` with synthetic habitats and an isolated SQLite database. The fixture Staff code opened the dashboard (S01). Kelp displayed 17.5 °C. Switching to reef replaced those readings with reef temperature and oxygen at 7.2 mg/L (S02). Applying reef pump speed 40% produced the named confirmation. Submitting 101% identified the rejected input and showed the allowed range of 0–100 (S03, pump speed and feedback).
 
-Reef temperature displayed 23.5 °C as Normal, 28 °C as Warning, and 29 °C as Critical. The active alarm identified the reef temperature sensor and severity. The reef history window displayed UTC sensor records and alarm entries for Raised/Warning, Updated/Critical, and Resolved/Normal (S04 and the sensor/alarm portion of S05). The run did not cover the other equipment controls, an application restart, or participant timing.
+Reef temperature displayed 23.5 °C as Normal, 28 °C as Warning, and 29 °C as Critical. The active alarm identified the reef temperature sensor and severity. The reef history window displayed UTC sensor records and alarm entries for Raised/Warning, Updated/Critical, and Resolved/Normal (S04 and the sensor/alarm portion of S05).
+
+In reef, the pump, filter, and aerator power controls switched to their off actions after enabling them. Staff applied 60% aerator output and a 22.5 °C heater target and observed both confirmations. Staff enabled the reef feeder and returned to mode selection (S03). In Visitor Mode, feeding was unavailable for kelp and available for reef. The simulated donation dispensed one portion and immediately disabled the button (I04 and S06 feeding cases). Application restart and participant timing remain unrun.
 
 ## Reproduce the Release run
 
