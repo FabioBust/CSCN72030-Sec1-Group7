@@ -1,0 +1,21 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+
+        <!-- Shared colors and brushes -->
+        <ResourceDictionary Source="/Themes/AquaGuard.Colors.xaml" />
+
+        <!-- Typography -->
+        <ResourceDictionary Source="/Themes/AquaGuard.Typography.xaml" />
+
+        <!-- Dimensions and spacing -->
+        <ResourceDictionary Source="/Themes/AquaGuard.Dimensions.xaml" />
+
+        <!-- Buttons and reusable controls -->
+        <ResourceDictionary Source="/Themes/AquaGuard.Controls.xaml" />
+
+    </ResourceDictionary.MergedDictionaries>
+
+</ResourceDictionary>

@@ -1,0 +1,83 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Navigation -->
+    <Color x:Key="AquaGuard.Color.nav">#082B40</Color>
+    <Color x:Key="AquaGuard.Color.navRaised">#103F57</Color>
+
+    <!-- Primary and accent colors -->
+    <Color x:Key="AquaGuard.Color.primary">#006B9B</Color>
+    <Color x:Key="AquaGuard.Color.primaryHover">#00557D</Color>
+    <Color x:Key="AquaGuard.Color.cyan">#00C2D4</Color>
+
+    <!-- Backgrounds and text -->
+    <Color x:Key="AquaGuard.Color.canvas">#F2F6F8</Color>
+    <Color x:Key="AquaGuard.Color.surface">#FFFFFF</Color>
+    <Color x:Key="AquaGuard.Color.ink">#102C3C</Color>
+    <Color x:Key="AquaGuard.Color.muted">#526875</Color>
+    <Color x:Key="AquaGuard.Color.border">#C9D8E1</Color>
+
+    <!-- Normal status -->
+    <Color x:Key="AquaGuard.Color.normal">#146C43</Color>
+    <Color x:Key="AquaGuard.Color.normalBg">#E7F5ED</Color>
+
+    <!-- Warning status -->
+    <Color x:Key="AquaGuard.Color.warning">#885500</Color>
+    <Color x:Key="AquaGuard.Color.warningBg">#FFF4D6</Color>
+
+    <!-- Critical / error status -->
+    <Color x:Key="AquaGuard.Color.critical">#B42332</Color>
+    <Color x:Key="AquaGuard.Color.criticalBg">#FDECEF</Color>
+
+    <!-- Information status -->
+    <Color x:Key="AquaGuard.Color.info">#0B6385</Color>
+    <Color x:Key="AquaGuard.Color.infoBg">#E4F4FA</Color>
+
+    <!-- Disabled and keyboard focus -->
+    <Color x:Key="AquaGuard.Color.disabled">#DFE7EC</Color>
+    <Color x:Key="AquaGuard.Color.focus">#007DA8</Color>
+
+    <!-- Reusable WPF brushes -->
+    <SolidColorBrush x:Key="AquaGuard.Brush.nav"
+                     Color="{StaticResource AquaGuard.Color.nav}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.navRaised"
+                     Color="{StaticResource AquaGuard.Color.navRaised}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.primary"
+                     Color="{StaticResource AquaGuard.Color.primary}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.primaryHover"
+                     Color="{StaticResource AquaGuard.Color.primaryHover}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.cyan"
+                     Color="{StaticResource AquaGuard.Color.cyan}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.canvas"
+                     Color="{StaticResource AquaGuard.Color.canvas}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.surface"
+                     Color="{StaticResource AquaGuard.Color.surface}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.ink"
+                     Color="{StaticResource AquaGuard.Color.ink}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.muted"
+                     Color="{StaticResource AquaGuard.Color.muted}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.border"
+                     Color="{StaticResource AquaGuard.Color.border}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.normal"
+                     Color="{StaticResource AquaGuard.Color.normal}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.normalBg"
+                     Color="{StaticResource AquaGuard.Color.normalBg}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.warning"
+                     Color="{StaticResource AquaGuard.Color.warning}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.warningBg"
+                     Color="{StaticResource AquaGuard.Color.warningBg}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.critical"
+                     Color="{StaticResource AquaGuard.Color.critical}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.criticalBg"
+                     Color="{StaticResource AquaGuard.Color.criticalBg}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.info"
+                     Color="{StaticResource AquaGuard.Color.info}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.infoBg"
+                     Color="{StaticResource AquaGuard.Color.infoBg}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.disabled"
+                     Color="{StaticResource AquaGuard.Color.disabled}" />
+    <SolidColorBrush x:Key="AquaGuard.Brush.focus"
+                     Color="{StaticResource AquaGuard.Color.focus}" />
+
+</ResourceDictionary>
