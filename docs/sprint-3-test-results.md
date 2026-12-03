@@ -4,7 +4,7 @@ December 2, 2026 · Windows · .NET SDK 10.0.401
 
 ## Automated results
 
-The Debug and Release runs at `cc63fb7` each passed 279 tests, with zero failures and zero skips. The Release run on merged `master` at `be86cf4` also passed all 279 tests, with zero failures and zero skips. Local logs are `sprint-3-regression.trx` and `sprint-3-master.trx` under `tests/AquaGuard.Tests/TestResults/`. Existing compiler and test analyzer warnings were reported.
+The Debug and Release runs at `cc63fb7` each passed 279 tests, with zero failures and zero skips. The Release run on merged `master` at `be86cf4` passed all 279 tests. On December 3, the Release run at `4a7b798` (merged PR #38) passed all 280 tests, with zero failures and zero skips. The local evidence files are `sprint-3-regression.trx`, `sprint-3-master.trx`, and `sprint-3-pr38-merged.trx` under `tests/AquaGuard.Tests/TestResults/`. Existing compiler and test analyzer warnings were reported.
 
 | Card | Evidence from the run | Remaining evidence |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ The Debug and Release runs at `cc63fb7` each passed 279 tests, with zero failure
 | AG-54 Execute Integration Tests | The full suite exercised file inputs through the Hub and DataTransitBus, alarm transitions, equipment commands, and SQLite logging and history. See the [integration cases](sprint-2-test-plans.md#ag-43-integration-test-plan). | Compare desktop behavior and persisted records for the manual handoff cases. |
 | AG-55 Execute System Tests | The suite provides component and integration evidence for the [system cases](sprint-2-test-plans.md#ag-44-system-test-plan-and-traceability-matrix). | Run the full Staff and Visitor scenarios on the desktop. |
 | AG-56 Execute Usability Testing | The [usability plan](sprint-2-test-plans.md#ag-45-usability-test-plan) defines the participant prompts and passing thresholds. | Participant sessions, timing, and completion rates. |
-| AG-60 Regression Testing | Release regression suite passed on merged `master` at `be86cf4`. | Repeat after subsequent product changes. |
+| AG-60 Regression Testing | Release regression suite passed on merged `master` at `4a7b798`. | Repeat after subsequent product changes. |
 | AG-73 SRS Nonfunctional and Usability Acceptance | Automated evidence covers the dashboard refresh limit, independent sensor recovery, SQLite history persistence, and service-level restrictions on staff commands. Relevant suites include `StaffDashboardIntegrationTests`, `HabitatFileIntegrationTests`, `SQLiteLoggingVerificationTests`, and `HubTests`. | Record the applicable manual cases and mandatory in-class usability results before closing acceptance. |
 
 This report is a working record for AG-61. Add the results of outstanding manual cases, participant counts and timings, and any defects before submitting it as the completed report.
@@ -26,6 +26,12 @@ Ran the Release app at `be86cf4` on Windows with synthetic `reef` and `kelp` hab
 ### Visitor camera acceptance blocker
 
 The live Visitor screen showed no camera display for either habitat. Source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` confirmed there is no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
+
+### Staff desktop smoke test
+
+Ran the Release app at `4a7b798` with synthetic habitats and an isolated SQLite database. The fixture Staff code opened the dashboard (S01). Kelp displayed 17.5 °C. Switching to reef replaced those readings with reef temperature and oxygen at 7.2 mg/L (S02). Applying reef pump speed 40% produced the named confirmation. Submitting 101% identified the rejected input and showed the allowed range of 0–100 (S03, pump speed and feedback).
+
+Reef temperature displayed 23.5 °C as Normal, 28 °C as Warning, and 29 °C as Critical. The active alarm identified the reef temperature sensor and severity. The reef history window displayed UTC sensor records and alarm entries for Raised/Warning, Updated/Critical, and Resolved/Normal (S04 and the sensor/alarm portion of S05). The run did not cover the other equipment controls, an application restart, or participant timing.
 
 ## Reproduce the Release run
 
