@@ -1,0 +1,14 @@
+{
+  "flow": {
+    "WarningLow": 20,
+    "NormalLow": 22,
+    "NormalHigh": 25,
+    "WarningHigh": 27
+  },
+  "temperature": {
+    "WarningLow": 15,
+    "NormalLow": 25,
+    "NormalHigh": 28,
+    "WarningHigh": 30
+  }
+}

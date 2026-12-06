@@ -1,0 +1,26 @@
+{
+  "flow": {
+    "WarningLow": 10,
+    "NormalLow": 20,
+    "NormalHigh": 25,
+    "WarningHigh": 40
+  },
+  "oxygen": {
+    "WarningLow": 3,
+    "NormalLow": 4,
+    "NormalHigh": 5,
+    "WarningHigh": 7
+  },
+  "ph": {
+    "WarningLow": 6,
+    "NormalLow": 8,
+    "NormalHigh": 9,
+    "WarningHigh": 12
+  },
+  "temperature": {
+    "WarningLow": 18,
+    "NormalLow": 21,
+    "NormalHigh": 27,
+    "WarningHigh": 30
+  }
+}

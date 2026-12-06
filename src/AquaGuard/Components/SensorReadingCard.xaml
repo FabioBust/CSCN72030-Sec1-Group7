@@ -1,0 +1,149 @@
+﻿<UserControl x:Class="AquaGuard.Components.SensorReadingCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="190"
+             MinHeight="210">
+
+    <Border Background="{StaticResource AquaGuard.Brush.surface}"
+            BorderBrush="{StaticResource AquaGuard.Brush.border}"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="24">
+
+        <StackPanel>
+
+            <!-- Sensor name -->
+            <TextBlock Text="{Binding SensorName}"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="#102C3C"
+                       Margin="0,0,0,16"/>
+
+            <!-- Reading and unit -->
+            <StackPanel Orientation="Horizontal"
+                        Margin="0,0,0,12">
+
+                <TextBlock Text="{Binding Reading}"
+                           FontSize="36"
+                           FontWeight="SemiBold"
+                           Foreground="#102C3C"/>
+
+                <TextBlock Text="{Binding Unit}"
+                           FontSize="14"
+                           Foreground="#526875"
+                           VerticalAlignment="Bottom"
+                           Margin="8,0,0,5"/>
+
+            </StackPanel>
+
+            <!-- Sensor classification -->
+            <Border CornerRadius="6"
+                    HorizontalAlignment="Left"
+                    Padding="10,5"
+                    Margin="0,0,0,12">
+
+                <!-- Dynamic status background -->
+                <Border.Style>
+                    <Style TargetType="Border">
+
+                        <Setter Property="Background"
+                                Value="#E4F4FA"/>
+
+                        <Style.Triggers>
+
+                            <!-- Normal -->
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Normal">
+                                <Setter Property="Background"
+                                        Value="#E7F5ED"/>
+                            </DataTrigger>
+
+                            <!-- Warning -->
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Warning">
+                                <Setter Property="Background"
+                                        Value="#FFF4D6"/>
+                            </DataTrigger>
+
+                            <!-- Critical -->
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Critical">
+                                <Setter Property="Background"
+                                        Value="#FDECEF"/>
+                            </DataTrigger>
+
+                        </Style.Triggers>
+
+                    </Style>
+                </Border.Style>
+
+                <!-- Dynamic status text -->
+                <TextBlock FontSize="14"
+                           FontWeight="SemiBold">
+
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+
+                            <Setter Property="Text"
+                                    Value="Not configured"/>
+
+                            <Setter Property="Foreground"
+                                    Value="#0B6385"/>
+
+                            <Style.Triggers>
+
+                                <!-- Normal -->
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Normal">
+
+                                    <Setter Property="Text"
+                                            Value="Normal"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="#146C43"/>
+
+                                </DataTrigger>
+
+                                <!-- Warning -->
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Warning">
+
+                                    <Setter Property="Text"
+                                            Value="Warning"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="#885500"/>
+
+                                </DataTrigger>
+
+                                <!-- Critical -->
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Critical">
+
+                                    <Setter Property="Text"
+                                            Value="Critical"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="#B42332"/>
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+                    </TextBlock.Style>
+
+                </TextBlock>
+
+            </Border>
+
+            <!-- Supporting information -->
+            <TextBlock Text="Live simulated reading"
+                       FontSize="14"
+                       Foreground="#526875"/>
+
+        </StackPanel>
+
+    </Border>
+
+</UserControl>

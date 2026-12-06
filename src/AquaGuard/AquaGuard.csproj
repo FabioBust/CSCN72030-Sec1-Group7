@@ -9,10 +9,20 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Assets\FreshWaterPreview.png" />
+    <None Remove="Assets\ReefPreview.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
     <Folder Include="UI\" />
     <InternalsVisibleTo Include="AquaGuard.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\FreshWaterPreview.png" />
+    <Resource Include="Assets\ReefPreview.png" />
   </ItemGroup>
 
 </Project>
