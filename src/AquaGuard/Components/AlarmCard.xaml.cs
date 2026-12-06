@@ -1,26 +1,48 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using AquaGuard.Core;
 
-namespace AquaGuard.Components
+namespace AquaGuard.Components;
+
+public partial class AlarmCard : UserControl
 {
-    /// <summary>
-    /// Interaction logic for AlarmCard.xaml
-    /// </summary>
-    public partial class AlarmCard : UserControl
+    public AlarmCard()
     {
-        public AlarmCard()
+        InitializeComponent();
+
+        Loaded += (_, _) => UpdateDetails();
+
+        DataContextChanged += (_, _) => UpdateDetails();
+    }
+
+    private void UpdateDetails()
+    {
+        if (DataContext is not Alert alarm)
         {
-            InitializeComponent();
+            AlarmTime.Text = "";
+            AlarmSensorName.Text = "";
+
+            return;
+        }
+
+        AlarmSensorName.Text =
+            MainWindow.FormatSensorName(alarm.DeviceId);
+
+        AlarmTime.Text =
+            alarm.Timestamp
+                .ToUniversalTime()
+                .ToString("HH:mm:ss");
+    }
+
+    private void InspectAlarm(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (DataContext is Alert alarm &&
+            Window.GetWindow(this) is MainWindow window)
+        {
+            window.InspectEnvironmentalAlarm(alarm);
         }
     }
 }

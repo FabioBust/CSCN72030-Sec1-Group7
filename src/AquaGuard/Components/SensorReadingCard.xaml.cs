@@ -19,7 +19,20 @@ public partial class SensorReadingCard : UserControl
     private void UpdateDetails()
     {
         if (DataContext is not SensorDisplay reading)
+        {
+            SensorNameText.Text = "";
+            RangeText.Text = "Range unavailable";
+            UpdatedText.Text = "";
+
             return;
+        }
+
+        SensorNameText.Text =
+            MainWindow.FormatSensorName(
+                reading.SensorName ?? reading.DeviceId);
+
+        RangeText.Text = "Range unavailable";
+        UpdatedText.Text = "";
 
         if (Window.GetWindow(this) is not MainWindow window)
             return;

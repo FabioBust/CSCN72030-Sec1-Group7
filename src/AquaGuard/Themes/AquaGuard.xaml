@@ -4,17 +4,13 @@
 
     <ResourceDictionary.MergedDictionaries>
 
-        <!-- Shared colors and brushes -->
-        <ResourceDictionary Source="/Themes/AquaGuard.Colors.xaml" />
+        <ResourceDictionary Source="AquaGuard.Colors.xaml"/>
 
-        <!-- Typography -->
-        <ResourceDictionary Source="/Themes/AquaGuard.Typography.xaml" />
+        <ResourceDictionary Source="AquaGuard.Typography.xaml"/>
 
-        <!-- Dimensions and spacing -->
-        <ResourceDictionary Source="/Themes/AquaGuard.Dimensions.xaml" />
+        <ResourceDictionary Source="AquaGuard.Dimensions.xaml"/>
 
-        <!-- Buttons and reusable controls -->
-        <ResourceDictionary Source="/Themes/AquaGuard.Controls.xaml" />
+        <ResourceDictionary Source="AquaGuard.Controls.xaml"/>
 
     </ResourceDictionary.MergedDictionaries>
 

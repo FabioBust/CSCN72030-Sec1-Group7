@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using AquaGuard.Core;
 using AquaGuard.Devices.Equipment;
 using Microsoft.Data.Sqlite;
@@ -13,9 +12,7 @@ namespace AquaGuard;
 
 public partial class MainWindow
 {
-    // ==========================================
     // RESPONSIVE LAYOUT
-    // ==========================================
 
     public static readonly DependencyProperty SensorColumnsProperty =
         DependencyProperty.Register(
@@ -28,6 +25,19 @@ public partial class MainWindow
     {
         get => (int)GetValue(SensorColumnsProperty);
         set => SetValue(SensorColumnsProperty, value);
+    }
+
+    public static readonly DependencyProperty MonitoringColumnsProperty =
+        DependencyProperty.Register(
+            nameof(MonitoringColumns),
+            typeof(int),
+            typeof(MainWindow),
+            new PropertyMetadata(5));
+
+    public int MonitoringColumns
+    {
+        get => (int)GetValue(MonitoringColumnsProperty);
+        set => SetValue(MonitoringColumnsProperty, value);
     }
 
     public static readonly DependencyProperty EquipmentColumnsProperty =
@@ -56,18 +66,22 @@ public partial class MainWindow
     {
         double width = ActualWidth;
 
-        SensorColumns = width >= 1450
+        SensorColumns = width >= 1280
+            ? 5
+            : 3;
+
+        MonitoringColumns = width >= 1450
             ? 5
             : width >= 1100
                 ? 3
                 : 2;
 
-        EquipmentColumns = width >= 1350 ? 3 : 2;
+        EquipmentColumns = width >= 1350
+            ? 3
+            : 2;
     }
 
-    // ==========================================
     // PAGE NAVIGATION
-    // ==========================================
 
     private void ShowStaffPage(int pageIndex)
     {
@@ -91,6 +105,9 @@ public partial class MainWindow
             HistoryNav
         ];
 
+        if (pageIndex < 0 || pageIndex >= pages.Length)
+            return;
+
         for (int i = 0; i < pages.Length; i++)
         {
             bool selected = i == pageIndex;
@@ -99,14 +116,9 @@ public partial class MainWindow
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
-            navigation[i].Background = selected
-                ? (Brush)FindResource(
-                    "AquaGuard.Brush.navRaised")
-                : Brushes.Transparent;
-
-            navigation[i].FontWeight = selected
-                ? FontWeights.SemiBold
-                : FontWeights.Normal;
+            navigation[i].Tag = selected
+                ? "Selected"
+                : null;
         }
 
         Breadcrumb.Text =
@@ -121,9 +133,20 @@ public partial class MainWindow
             ResetHistory();
     }
 
-    // ==========================================
-    // SENSOR READING FRESHNESS
-    // ==========================================
+    // SENSOR PRESENTATION
+
+    internal static string FormatSensorName(string name)
+    {
+        return name.Trim().ToLowerInvariant() switch
+        {
+            "temperature" => "Temperature",
+            "ph" => "pH",
+            "oxygen" => "Dissolved oxygen",
+            "salinity" => "Salinity",
+            "flow" => "Water flow",
+            _ => name
+        };
+    }
 
     private readonly Dictionary<
         (string HabitatId, string DeviceId),
@@ -135,8 +158,8 @@ public partial class MainWindow
 
         foreach (SensorDisplay reading in latestReadings)
         {
-            if (reading.Value is double value
-                && double.IsFinite(value))
+            if (reading.Value is double value &&
+                double.IsFinite(value))
             {
                 lastValidReadings[
                     (reading.HabitatId, reading.DeviceId)] = now;
@@ -160,9 +183,13 @@ public partial class MainWindow
             (reading.HabitatId, reading.DeviceId),
             out DateTimeOffset updated);
 
+        bool available =
+            reading.Value is double value &&
+            double.IsFinite(value);
+
         string timestamp;
 
-        if (reading.Value is null)
+        if (!available)
         {
             timestamp = hasTimestamp
                 ? $"Last valid: {updated:HH:mm:ss} UTC"
@@ -181,8 +208,11 @@ public partial class MainWindow
     private static string GetReadingStatus(
         SensorDisplay reading)
     {
-        if (reading.Value is null)
+        if (reading.Value is not double value ||
+            !double.IsFinite(value))
+        {
             return "No Data";
+        }
 
         return reading.Classification?.ToString()
             ?? "Unconfigured";
@@ -193,17 +223,19 @@ public partial class MainWindow
         string Status,
         string Time);
 
-    // ==========================================
     // LIVE PAGE SUMMARIES
-    // ==========================================
 
     private void UpdatePageSummaries()
     {
-        // Protect against events during XAML initialization.
-        if (EquipmentSummary is null
-            || ReadingFreshness is null
-            || ActiveAlarms is null
-            || DashboardAlarmNotice is null)
+        if (EquipmentSummary is null ||
+            ReadingFreshness is null ||
+            ActiveAlarms is null ||
+            DashboardAlarmNotice is null ||
+            CriticalCount is null ||
+            WarningCount is null ||
+            NoDataCount is null ||
+            MissingDataNotice is null ||
+            MissingDataText is null)
         {
             return;
         }
@@ -219,13 +251,19 @@ public partial class MainWindow
             .ToList();
 
         int critical = alarms.Count(alarm =>
-            alarm.Severity?.ToString() == "Critical");
+            alarm.Severity == EnvironmentalSeverity.Critical);
 
         int warning = alarms.Count(alarm =>
-            alarm.Severity?.ToString() == "Warning");
+            alarm.Severity == EnvironmentalSeverity.Warning);
 
         int noData = readings.Count(reading =>
-            reading.Value is null);
+            reading.Value is not double value ||
+            !double.IsFinite(value));
+
+        int unconfigured = readings.Count(reading =>
+            reading.Value is double value &&
+            double.IsFinite(value) &&
+            reading.Classification is null);
 
         CriticalCount.Text = critical.ToString();
         WarningCount.Text = warning.ToString();
@@ -244,37 +282,49 @@ public partial class MainWindow
             DashboardAlarmNotice.Text =
                 "Sensor readings are not yet available.";
         }
-        else if (alarms.Count == 0 && noData > 0)
-        {
-            DashboardAlarmNotice.Text =
-                "No active alarms recorded. "
-                + "Some sensor readings are unavailable.";
-        }
-        else if (alarms.Count == 0)
-        {
-            DashboardAlarmNotice.Text =
-                "No active environmental alarms.";
-        }
         else
         {
-            DashboardAlarmNotice.Text =
-                $"{alarms.Count} active conditions";
+            DashboardAlarmNotice.Text = alarms.Count == 0
+                ? "No active environmental alarms recorded."
+                : $"{alarms.Count} active conditions.";
 
             if (noData > 0)
+            {
                 DashboardAlarmNotice.Text +=
-                    $" · {noData} unavailable readings";
+                    $" {noData} unavailable reading(s).";
+            }
+
+            if (unconfigured > 0)
+            {
+                DashboardAlarmNotice.Text +=
+                    $" {unconfigured} reading(s) without classification.";
+            }
         }
 
-        // No Data is separate from the active alarm count.
+        MissingDataNotice.Visibility =
+            noData > 0 || unconfigured > 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
-        MissingDataNotice.Visibility = noData > 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        var notices = new List<string>();
+
+        if (noData > 0)
+        {
+            notices.Add(
+                $"{noData} sensor reading(s) unavailable. "
+                + "Existing alarms are retained until valid "
+                + "readings can be evaluated.");
+        }
+
+        if (unconfigured > 0)
+        {
+            notices.Add(
+                $"{unconfigured} sensor reading(s) have no "
+                + "configured classification. Review thresholds.");
+        }
 
         MissingDataText.Text =
-            $"{noData} sensor reading(s) unavailable. "
-            + "Existing alarms are retained until "
-            + "valid readings can be evaluated.";
+            string.Join(" ", notices);
 
         ReadingFreshness.ItemsSource = readings
             .Select(reading =>
@@ -282,7 +332,8 @@ public partial class MainWindow
                 var details = GetSensorCardDetails(reading);
 
                 return new ReadingFreshnessRow(
-                    reading.SensorName ?? reading.DeviceId,
+                    FormatSensorName(
+                        reading.SensorName ?? reading.DeviceId),
                     GetReadingStatus(reading),
                     details.Updated);
             })
@@ -291,17 +342,27 @@ public partial class MainWindow
         UpdateEquipmentPresentation();
     }
 
-    // ==========================================
     // EQUIPMENT PRESENTATION
-    // ==========================================
 
     private void UpdateEquipmentPresentation()
     {
+        if (EquipmentSummary is null ||
+            PumpCurrent is null ||
+            AeratorCurrent is null ||
+            HeaterCurrent is null ||
+            FilterCurrent is null ||
+            FeederCurrent is null ||
+            HeaterApply is null)
+        {
+            return;
+        }
+
         var equipment = SelectedHabitat?.Equipment;
 
         int connected = equipment?.Count ?? 0;
 
-        EquipmentSummary.Text = $"{connected} connected";
+        EquipmentSummary.Text =
+            $"{connected} connected";
 
         var pump = equipment?
             .OfType<CirculationPump>()
@@ -351,9 +412,22 @@ public partial class MainWindow
         HeaterApply.IsEnabled = heater is not null;
     }
 
-    // ==========================================
+    // ALARM INSPECTION
+
+    internal void InspectEnvironmentalAlarm(Alert alarm)
+    {
+        var habitat = hub.Habitats.FirstOrDefault(
+            item => item.HabitatId == alarm.HabitatId);
+
+        if (habitat is null)
+            return;
+
+        HabitatSelection.SelectedItem = habitat;
+
+        ShowStaffPage(1);
+    }
+
     // THRESHOLD EDITING
-    // ==========================================
 
     private void DiscardThresholdChanges(
         object sender,
@@ -361,13 +435,14 @@ public partial class MainWindow
     {
         LoadSensorThresholds();
 
-        ThresholdFeedback.Text =
-            "Unsaved changes discarded.";
+        if (ThresholdSensorSelection.SelectedItem is not null)
+        {
+            ThresholdFeedback.Text =
+                "Unsaved changes discarded.";
+        }
     }
 
-    // ==========================================
     // EMBEDDED HISTORY
-    // ==========================================
 
     private const int HistoryPageSize = 100;
 

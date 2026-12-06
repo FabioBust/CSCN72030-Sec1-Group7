@@ -7,118 +7,150 @@
         Height="900"
         MinWidth="1100"
         MinHeight="650"
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource AquaGuard.Brush.canvas}"
-        FontFamily="{StaticResource AquaGuard.Font.Primary}"
+        Background="{DynamicResource AquaGuard.Brush.canvas}"
+        FontFamily="{DynamicResource AquaGuard.Font.Primary}"
         UseLayoutRounding="True">
 
 	<Window.Resources>
 
-		<Style x:Key="PageCard"
-               TargetType="Border"
-               BasedOn="{StaticResource AquaGuard.Card}">
-			<Setter Property="Padding" Value="16"/>
-		</Style>
+		<ResourceDictionary>
 
-		<Style x:Key="PageTitle"
-               TargetType="TextBlock"
-               BasedOn="{StaticResource AquaGuard.Text.title}">
-			<Setter Property="Margin" Value="0,0,0,6"/>
-		</Style>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceDictionary Source="/AquaGuard;component/Themes/AquaGuard.xaml"/>
+			</ResourceDictionary.MergedDictionaries>
 
-		<Style x:Key="PageSubtitle"
-               TargetType="TextBlock"
-               BasedOn="{StaticResource AquaGuard.Text.caption}">
-			<Setter Property="Margin" Value="0,0,0,20"/>
-		</Style>
+			<!-- Shared page styles -->
 
-		<Style x:Key="SensorList"
-               TargetType="ListView">
+			<Style x:Key="PageCard"
+                   TargetType="Border"
+                   BasedOn="{StaticResource AquaGuard.Card}">
 
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="Padding" Value="0"/>
+				<Setter Property="Padding" Value="16"/>
 
-			<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
-                    Value="Disabled"/>
+			</Style>
 
-			<Setter Property="ItemsPanel">
-				<Setter.Value>
-					<ItemsPanelTemplate>
-						<UniformGrid
-                            Columns="{Binding SensorColumns,
-                                RelativeSource={RelativeSource AncestorType=Window}}"/>
-					</ItemsPanelTemplate>
-				</Setter.Value>
-			</Setter>
+			<Style x:Key="PageTitle"
+                   TargetType="TextBlock"
+                   BasedOn="{StaticResource AquaGuard.Text.title}">
 
-			<Setter Property="ItemContainerStyle">
-				<Setter.Value>
-					<Style TargetType="ListViewItem">
+				<Setter Property="Margin" Value="0,0,0,4"/>
 
-						<Setter Property="HorizontalContentAlignment"
-                                Value="Stretch"/>
-						<Setter Property="VerticalContentAlignment"
-                                Value="Stretch"/>
-						<Setter Property="Padding" Value="0"/>
-						<Setter Property="Margin" Value="0,0,10,10"/>
-						<Setter Property="BorderThickness" Value="0"/>
+			</Style>
 
-					</Style>
-				</Setter.Value>
-			</Setter>
+			<Style x:Key="PageSubtitle"
+                   TargetType="TextBlock"
+                   BasedOn="{StaticResource AquaGuard.Text.caption}">
 
-			<Setter Property="ItemTemplate">
-				<Setter.Value>
-					<DataTemplate>
-						<components:SensorReadingCard/>
-					</DataTemplate>
-				</Setter.Value>
-			</Setter>
+				<Setter Property="Margin" Value="0,0,0,16"/>
 
-		</Style>
+			</Style>
 
-		<Style x:Key="AlarmList"
-               TargetType="ListBox">
+			<Style x:Key="SmallLabel"
+                   TargetType="TextBlock"
+                   BasedOn="{StaticResource AquaGuard.Text.caption}">
 
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="Padding" Value="0"/>
+				<Setter Property="Margin" Value="0,0,0,8"/>
 
-			<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
-                    Value="Disabled"/>
+			</Style>
 
-			<Setter Property="ItemContainerStyle">
-				<Setter.Value>
-					<Style TargetType="ListBoxItem">
-						<Setter Property="Padding" Value="0"/>
-						<Setter Property="HorizontalContentAlignment"
-                                Value="Stretch"/>
-					</Style>
-				</Setter.Value>
-			</Setter>
+			<Style x:Key="EquipmentInput"
+                   TargetType="TextBox"
+                   BasedOn="{StaticResource AquaGuard.Input.Text}">
 
-			<Setter Property="ItemTemplate">
-				<Setter.Value>
-					<DataTemplate>
-						<components:AlarmCard/>
-					</DataTemplate>
-				</Setter.Value>
-			</Setter>
+				<Setter Property="Margin" Value="0,0,0,8"/>
 
-		</Style>
+			</Style>
 
-		<Style x:Key="SmallLabel"
-               TargetType="TextBlock"
-               BasedOn="{StaticResource AquaGuard.Text.caption}">
-			<Setter Property="Margin" Value="0,0,0,8"/>
-		</Style>
+			<!-- Sensor list -->
 
-		<Style x:Key="EquipmentInput"
-               TargetType="TextBox"
-               BasedOn="{StaticResource AquaGuard.Input.Text}">
-			<Setter Property="Margin" Value="0,0,0,8"/>
-		</Style>
+			<Style x:Key="SensorList"
+                   TargetType="ListView">
+
+				<Setter Property="Background" Value="Transparent"/>
+				<Setter Property="BorderThickness" Value="0"/>
+				<Setter Property="Padding" Value="0"/>
+
+				<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
+                        Value="Disabled"/>
+
+				<Setter Property="ItemsPanel">
+					<Setter.Value>
+						<ItemsPanelTemplate>
+
+							<UniformGrid
+                                Columns="{Binding MonitoringColumns,
+                                    RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+						</ItemsPanelTemplate>
+					</Setter.Value>
+				</Setter>
+
+				<Setter Property="ItemContainerStyle">
+					<Setter.Value>
+						<Style TargetType="ListViewItem">
+
+							<Setter Property="HorizontalContentAlignment"
+                                    Value="Stretch"/>
+
+							<Setter Property="VerticalContentAlignment"
+                                    Value="Stretch"/>
+
+							<Setter Property="Padding" Value="0"/>
+							<Setter Property="Margin" Value="0,0,8,8"/>
+							<Setter Property="BorderThickness" Value="0"/>
+
+						</Style>
+					</Setter.Value>
+				</Setter>
+
+				<Setter Property="ItemTemplate">
+					<Setter.Value>
+						<DataTemplate>
+							<components:SensorReadingCard/>
+						</DataTemplate>
+					</Setter.Value>
+				</Setter>
+
+			</Style>
+
+			<!-- Alarm list -->
+
+			<Style x:Key="AlarmList"
+                   TargetType="ListBox">
+
+				<Setter Property="Background" Value="Transparent"/>
+				<Setter Property="BorderThickness" Value="0"/>
+				<Setter Property="Padding" Value="0"/>
+
+				<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
+                        Value="Disabled"/>
+
+				<Setter Property="ItemContainerStyle">
+					<Setter.Value>
+						<Style TargetType="ListBoxItem">
+
+							<Setter Property="Padding" Value="0"/>
+
+							<Setter Property="HorizontalContentAlignment"
+                                    Value="Stretch"/>
+
+						</Style>
+					</Setter.Value>
+				</Setter>
+
+				<Setter Property="ItemTemplate">
+					<Setter.Value>
+						<DataTemplate>
+							<components:AlarmCard/>
+						</DataTemplate>
+					</Setter.Value>
+				</Setter>
+
+			</Style>
+
+		</ResourceDictionary>
 
 	</Window.Resources>
 
@@ -129,17 +161,23 @@
 			<ColumnDefinition Width="*"/>
 		</Grid.ColumnDefinitions>
 
-		<!-- ========================================= -->
-		<!-- FIXED SIDEBAR                             -->
-		<!-- ========================================= -->
+		<!-- ===================================== -->
+		<!-- FIXED SIDEBAR                         -->
+		<!-- ===================================== -->
 
 		<Border Grid.Column="0"
                 Background="{StaticResource AquaGuard.Brush.nav}">
 
 			<DockPanel LastChildFill="True">
 
+				<!-- Bottom sidebar -->
+
 				<StackPanel DockPanel.Dock="Bottom"
                             Margin="16,0,16,20">
+
+					<Border Height="1"
+                            Background="{StaticResource AquaGuard.Brush.navRaised}"
+                            Margin="0,0,0,16"/>
 
 					<TextBlock Text="LOCAL INSTALLATION"
                                Foreground="{StaticResource AquaGuard.Brush.cyan}"
@@ -160,6 +198,8 @@
                             Style="{StaticResource AquaGuard.Button.Navigation}"/>
 
 				</StackPanel>
+
+				<!-- Main navigation -->
 
 				<StackPanel Margin="16,24,16,0">
 
@@ -206,23 +246,24 @@
 				</StackPanel>
 
 			</DockPanel>
+
 		</Border>
 
-		<!-- ========================================= -->
-		<!-- WORKSPACE                                 -->
-		<!-- ========================================= -->
+		<!-- ===================================== -->
+		<!-- WORKSPACE                             -->
+		<!-- ===================================== -->
 
 		<Grid Grid.Column="1">
 
 			<Grid.RowDefinitions>
-				<RowDefinition Height="80"/>
+				<RowDefinition Height="64"/>
 				<RowDefinition Height="Auto"/>
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
 
 			<!-- Shared top bar -->
 
-			<Border Background="White"
+			<Border Background="{StaticResource AquaGuard.Brush.surface}"
                     BorderBrush="{StaticResource AquaGuard.Brush.border}"
                     BorderThickness="0,0,0,1">
 
@@ -258,6 +299,7 @@
                                   Width="170"
                                   DisplayMemberPath="Name"
                                   SelectionChanged="SelectHabitat"
+                                  AutomationProperties.Name="Selected habitat"
                                   Style="{StaticResource AquaGuard.Input.ComboBox}"/>
 
 						<Border Background="{StaticResource AquaGuard.Brush.infoBg}"
@@ -275,6 +317,7 @@
 					</StackPanel>
 
 				</Grid>
+
 			</Border>
 
 			<!-- Persistent system messages -->
@@ -283,27 +326,41 @@
                         Margin="24,0">
 
 				<StackPanel.Resources>
+
 					<Style TargetType="TextBlock">
+
 						<Setter Property="Foreground"
                                 Value="{StaticResource AquaGuard.Brush.critical}"/>
+
 						<Setter Property="TextWrapping" Value="Wrap"/>
 						<Setter Property="FontSize" Value="14"/>
+						<Setter Property="Margin" Value="0,4,0,4"/>
 
 						<Style.Triggers>
-							<Trigger Property="Text" Value="">
-								<Setter Property="Visibility" Value="Collapsed"/>
+
+							<Trigger Property="Text"
+                                     Value="">
+
+								<Setter Property="Visibility"
+                                        Value="Collapsed"/>
+
 							</Trigger>
+
 						</Style.Triggers>
+
 					</Style>
+
 				</StackPanel.Resources>
 
 				<TextBlock x:Name="SensorStatus"/>
+
 				<TextBlock x:Name="SensorLoggingStatus"/>
+
 				<TextBlock x:Name="AlarmStatus"/>
 
 			</StackPanel>
 
-			<!-- All pages share the same content area -->
+			<!-- All six pages -->
 
 			<Grid Grid.Row="2">
 
@@ -315,7 +372,7 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
 
-					<StackPanel Margin="24">
+					<StackPanel Margin="20,16">
 
 						<TextBlock Text="Staff dashboard"
                                    Style="{StaticResource PageTitle}"/>
@@ -324,16 +381,30 @@
                             Text="Your habitat at a glance. Review conditions, then act with confidence."
                             Style="{StaticResource PageSubtitle}"/>
 
+						<!-- Live sensor cards -->
+
 						<ListView x:Name="SensorReadings"
-                                  Style="{StaticResource SensorList}"/>
+                                  Style="{StaticResource SensorList}">
 
-						<!-- Middle row -->
+							<ListView.ItemsPanel>
+								<ItemsPanelTemplate>
 
-						<Grid Margin="0,6,0,16">
+									<UniformGrid
+                                        Columns="{Binding SensorColumns,
+                                            RelativeSource={RelativeSource AncestorType=Window}}"/>
+
+								</ItemsPanelTemplate>
+							</ListView.ItemsPanel>
+
+						</ListView>
+
+						<!-- Habitat and alarms -->
+
+						<Grid Margin="0,4,0,12">
 
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="16"/>
+								<ColumnDefinition Width="12"/>
 								<ColumnDefinition Width="*"/>
 							</Grid.ColumnDefinitions>
 
@@ -343,41 +414,74 @@
 
 								<StackPanel>
 
-									<Border Height="140"
+									<Border Height="116"
                                             CornerRadius="8"
+                                            Background="{StaticResource AquaGuard.Brush.nav}"
                                             ClipToBounds="True">
 
-										<Image Stretch="UniformToFill">
+										<Grid>
 
-											<Image.Style>
-												<Style TargetType="Image">
+											<Image Stretch="UniformToFill">
 
-													<Setter Property="Source"
-                                                            Value="/Assets/ReefPreview.png"/>
+												<Image.Style>
+													<Style TargetType="Image">
 
-													<Style.Triggers>
-														<DataTrigger
-                                                            Binding="{Binding ElementName=HabitatSelection, Path=SelectedItem.Name}"
-                                                            Value="freshwater">
+														<Setter Property="Source"
+                                                                Value="/Assets/ReefPreview.png"/>
 
-															<Setter Property="Source"
-                                                                    Value="/Assets/FreshWaterPreview.png"/>
+														<Style.Triggers>
 
-														</DataTrigger>
-													</Style.Triggers>
+															<DataTrigger
+                                                                Binding="{Binding ElementName=HabitatSelection,
+                                                                    Path=SelectedItem.Name}"
+                                                                Value="freshwater">
 
-												</Style>
-											</Image.Style>
+																<Setter Property="Source"
+                                                                        Value="/Assets/FreshWaterPreview.png"/>
 
-										</Image>
+															</DataTrigger>
+
+															<DataTrigger
+                                                                Binding="{Binding ElementName=HabitatSelection,
+                                                                    Path=SelectedItem}"
+                                                                Value="{x:Null}">
+
+																<Setter Property="Visibility"
+                                                                        Value="Collapsed"/>
+
+															</DataTrigger>
+
+														</Style.Triggers>
+
+													</Style>
+												</Image.Style>
+
+											</Image>
+
+											<Border Background="#CC082B40"
+                                                    CornerRadius="6"
+                                                    Padding="8,4"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Bottom"
+                                                    Margin="8">
+
+												<TextBlock Text="STATIC PREVIEW"
+                                                           Foreground="White"
+                                                           FontSize="11"/>
+
+											</Border>
+
+										</Grid>
+
 									</Border>
 
 									<TextBlock
                                         Text="{Binding ElementName=HabitatSelection,
                                             Path=SelectedItem.Name,
-                                            TargetNullValue=No habitat selected}"
+                                            TargetNullValue=No habitat selected,
+                                            FallbackValue=No habitat selected}"
                                         Style="{StaticResource AquaGuard.Text.card}"
-                                        Margin="0,12,0,4"/>
+                                        Margin="0,8,0,4"/>
 
 									<DockPanel LastChildFill="True">
 
@@ -386,23 +490,26 @@
                                                 Click="OpenHabitatClick"
                                                 Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
-										<TextBlock Text="Illustrative habitat preview"
-                                                   Style="{StaticResource AquaGuard.Text.caption}"
-                                                   VerticalAlignment="Center"/>
+										<TextBlock
+                                            Text="Illustrative habitat preview"
+                                            Style="{StaticResource AquaGuard.Text.caption}"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,8,0"/>
 
 									</DockPanel>
 
 								</StackPanel>
+
 							</Border>
 
-							<!-- Active attention items -->
+							<!-- Attention panel -->
 
 							<Border Grid.Column="2"
                                     Style="{StaticResource PageCard}">
 
 								<StackPanel>
 
-									<DockPanel Margin="0,0,0,12">
+									<DockPanel Margin="0,0,0,8">
 
 										<Button DockPanel.Dock="Right"
                                                 Content="View all"
@@ -411,7 +518,9 @@
 
 										<TextBlock Text="Needs your attention"
                                                    Style="{StaticResource AquaGuard.Text.card}"
-                                                   VerticalAlignment="Center"/>
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0"/>
 
 									</DockPanel>
 
@@ -420,25 +529,28 @@
                                                Margin="0,0,0,8"/>
 
 									<ListBox x:Name="ActiveAlarms"
-                                             MaxHeight="180"
+                                             MaxHeight="140"
                                              Style="{StaticResource AlarmList}"/>
 
 								</StackPanel>
+
 							</Border>
 
 						</Grid>
 
-						<!-- Summary row -->
+						<!-- Summary cards -->
 
 						<Grid>
 
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="16"/>
+								<ColumnDefinition Width="12"/>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="16"/>
+								<ColumnDefinition Width="12"/>
 								<ColumnDefinition Width="*"/>
 							</Grid.ColumnDefinitions>
+
+							<!-- Equipment summary -->
 
 							<Border Style="{StaticResource PageCard}">
 
@@ -448,14 +560,18 @@
                                                Style="{StaticResource SmallLabel}"/>
 
 									<TextBlock x:Name="EquipmentSummary"
-                                               FontSize="28"
-                                               FontWeight="SemiBold"/>
+                                               FontSize="26"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AquaGuard.Brush.ink}"/>
 
 									<TextBlock Text="Connected to selected habitat"
                                                Style="{StaticResource AquaGuard.Text.caption}"/>
 
 								</StackPanel>
+
 							</Border>
+
+							<!-- Alarm summary -->
 
 							<Border Grid.Column="2"
                                     Style="{StaticResource PageCard}">
@@ -469,14 +585,18 @@
                                         Text="{Binding ElementName=ActiveAlarms,
                                             Path=Items.Count,
                                             StringFormat={}{0} active}"
-                                        FontSize="28"
-                                        FontWeight="SemiBold"/>
+                                        FontSize="26"
+                                        FontWeight="SemiBold"
+                                        Foreground="{StaticResource AquaGuard.Brush.ink}"/>
 
 									<TextBlock x:Name="AlarmSummary"
                                                Style="{StaticResource AquaGuard.Text.caption}"/>
 
 								</StackPanel>
+
 							</Border>
+
+							<!-- Quick actions -->
 
 							<Border Grid.Column="4"
                                     Style="{StaticResource PageCard}">
@@ -485,29 +605,33 @@
 
 									<TextBlock Text="Continue your workflow"
                                                Style="{StaticResource AquaGuard.Text.label}"
-                                               Margin="0,0,0,12"/>
+                                               Margin="0,0,0,8"/>
 
 									<WrapPanel>
 
 										<Button Content="Equipment"
                                                 Click="OpenEquipmentClick"
                                                 Margin="0,0,8,4"
+                                                Padding="12,8"
                                                 Style="{StaticResource AquaGuard.Button.Primary}"/>
 
 										<Button x:Name="HistoryButton"
                                                 Content="History"
                                                 Click="ShowHistory"
                                                 Margin="0,0,0,4"
+                                                Padding="12,8"
                                                 Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
 									</WrapPanel>
 
 								</StackPanel>
+
 							</Border>
 
 						</Grid>
 
 					</StackPanel>
+
 				</ScrollViewer>
 
 				<!-- ================================= -->
@@ -524,26 +648,25 @@
 						<TextBlock Text="Habitat monitoring"
                                    Style="{StaticResource PageTitle}"/>
 
-						<TextBlock Text="Five sensors. One clear picture of the habitat."
-                                   Style="{StaticResource PageSubtitle}"/>
+						<TextBlock
+                            Text="Live sensor readings, configured thresholds and environmental conditions."
+                            Style="{StaticResource PageSubtitle}"/>
 
 						<ListView
                             ItemsSource="{Binding ElementName=SensorReadings,
                                 Path=ItemsSource}"
                             Style="{StaticResource SensorList}"/>
 
+						<!-- Availability notice -->
+
 						<Border x:Name="MissingDataNotice"
                                 Visibility="Collapsed"
-                                Background="{StaticResource AquaGuard.Brush.warningBg}"
-                                BorderBrush="{StaticResource AquaGuard.Brush.warning}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                Padding="16"
+                                Style="{StaticResource AquaGuard.Notice.Warning}"
                                 Margin="0,6,0,16">
 
 							<StackPanel>
 
-								<TextBlock Text="Sensor data unavailable"
+								<TextBlock Text="Sensor readings require attention"
                                            Foreground="{StaticResource AquaGuard.Brush.warning}"
                                            FontWeight="SemiBold"
                                            FontSize="16"/>
@@ -553,6 +676,7 @@
                                            Margin="0,6,0,0"/>
 
 							</StackPanel>
+
 						</Border>
 
 						<Grid Margin="0,6,0,16">
@@ -576,44 +700,54 @@
 									<ItemsControl x:Name="ReadingFreshness">
 
 										<ItemsControl.ItemTemplate>
+
 											<DataTemplate>
 
-												<Grid Margin="0,8">
+												<Border BorderBrush="{StaticResource AquaGuard.Brush.border}"
+                                                        BorderThickness="0,0,0,1"
+                                                        Padding="0,12">
 
-													<Grid.ColumnDefinitions>
-														<ColumnDefinition Width="*"/>
-														<ColumnDefinition Width="Auto"/>
-													</Grid.ColumnDefinitions>
+													<Grid>
 
-													<TextBlock Text="{Binding Name}"
-                                                               FontSize="16"
-                                                               TextWrapping="Wrap"/>
+														<Grid.ColumnDefinitions>
+															<ColumnDefinition Width="*"/>
+															<ColumnDefinition Width="Auto"/>
+														</Grid.ColumnDefinitions>
 
-													<StackPanel Grid.Column="1"
-                                                                HorizontalAlignment="Right">
+														<TextBlock Text="{Binding Name}"
+                                                                   FontSize="16"
+                                                                   TextWrapping="Wrap"
+                                                                   VerticalAlignment="Center"/>
 
-														<TextBlock Text="{Binding Status}"
-                                                                   FontWeight="SemiBold"
-                                                                   FontSize="14"
-                                                                   TextAlignment="Right"/>
+														<StackPanel Grid.Column="1"
+                                                                    Margin="12,0,0,0">
 
-														<TextBlock Text="{Binding Time}"
-                                                                   Style="{StaticResource AquaGuard.Text.caption}"
-                                                                   TextAlignment="Right"/>
+															<TextBlock Text="{Binding Status}"
+                                                                       FontWeight="SemiBold"
+                                                                       FontSize="14"
+                                                                       TextAlignment="Right"/>
 
-													</StackPanel>
+															<TextBlock Text="{Binding Time}"
+                                                                       Style="{StaticResource AquaGuard.Text.caption}"
+                                                                       TextAlignment="Right"/>
 
-												</Grid>
+														</StackPanel>
+
+													</Grid>
+
+												</Border>
 
 											</DataTemplate>
+
 										</ItemsControl.ItemTemplate>
 
 									</ItemsControl>
 
 								</StackPanel>
+
 							</Border>
 
-							<!-- Explanation -->
+							<!-- Evaluation explanation -->
 
 							<Border Grid.Column="2"
                                     Style="{StaticResource PageCard}">
@@ -622,6 +756,7 @@
 
 									<TextBlock Text="How readings are evaluated"
                                                Style="{StaticResource AquaGuard.Text.section}"
+                                               TextWrapping="Wrap"
                                                Margin="0,0,0,16"/>
 
 									<TextBlock
@@ -635,7 +770,7 @@
                                         Margin="0,0,0,16"/>
 
 									<TextBlock
-                                        Text="03   Missing data is not Normal. Existing alarms are retained until valid readings resolve them."
+                                        Text="03   Missing data is not Normal. Existing alarms remain until valid readings resolve them."
                                         Style="{StaticResource AquaGuard.Text.body}"
                                         Margin="0,0,0,16"/>
 
@@ -664,11 +799,13 @@
 									</WrapPanel>
 
 								</StackPanel>
+
 							</Border>
 
 						</Grid>
 
 					</StackPanel>
+
 				</ScrollViewer>
 
 				<!-- ================================= -->
@@ -686,14 +823,14 @@
                                    Style="{StaticResource PageTitle}"/>
 
 						<TextBlock
-                            Text="Local Hub commands with explicit bounds and retained values on failure."
+                            Text="Manage life-support equipment for the selected habitat."
                             Style="{StaticResource PageSubtitle}"/>
 
 						<UniformGrid
                             Columns="{Binding EquipmentColumns,
                                 RelativeSource={RelativeSource AncestorType=Window}}">
 
-							<!-- Pump -->
+							<!-- Circulation pump -->
 
 							<Border Style="{StaticResource PageCard}"
                                     Margin="0,0,12,16">
@@ -732,6 +869,7 @@
 									</WrapPanel>
 
 								</StackPanel>
+
 							</Border>
 
 							<!-- Aerator -->
@@ -773,9 +911,10 @@
 									</WrapPanel>
 
 								</StackPanel>
+
 							</Border>
 
-							<!-- Heater -->
+							<!-- Heater / chiller -->
 
 							<Border Style="{StaticResource PageCard}"
                                     Margin="0,0,12,16">
@@ -805,11 +944,8 @@
                                             Style="{StaticResource AquaGuard.Button.Primary}"/>
 
 								</StackPanel>
+
 							</Border>
-
-						</UniformGrid>
-
-						<UniformGrid Columns="2">
 
 							<!-- Filter -->
 
@@ -836,9 +972,10 @@
                                             Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
 								</StackPanel>
+
 							</Border>
 
-							<!-- Feeder -->
+							<!-- Food dispenser -->
 
 							<Border Style="{StaticResource PageCard}"
                                     Margin="0,0,12,16">
@@ -863,9 +1000,12 @@
                                             Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
 								</StackPanel>
+
 							</Border>
 
 						</UniformGrid>
+
+						<!-- Command feedback -->
 
 						<Border Style="{StaticResource AquaGuard.Notice}">
 
@@ -879,15 +1019,22 @@
                                            AutomationProperties.LiveSetting="Polite"
                                            Margin="0,8,0,0"/>
 
+								<TextBlock
+                                    Text="Command results appear here after an equipment action."
+                                    Style="{StaticResource AquaGuard.Text.caption}"
+                                    Margin="0,4,0,0"/>
+
 							</StackPanel>
+
 						</Border>
 
 						<TextBlock
-                            Text="SIMULATED EQUIPMENT · Commands target the local simulation."
+                            Text="SIMULATED EQUIPMENT · Commands target the local Hub."
                             Style="{StaticResource AquaGuard.Text.caption}"
                             Margin="0,16,0,0"/>
 
 					</StackPanel>
+
 				</ScrollViewer>
 
 				<!-- ================================= -->
@@ -905,10 +1052,15 @@
                                    Style="{StaticResource PageTitle}"/>
 
 						<TextBlock
-                            Text="Prioritize environmental conditions. Missing readings never clear active alarms."
+                            Text="Review active conditions and prioritize environmental risks."
                             Style="{StaticResource PageSubtitle}"/>
 
-						<UniformGrid Columns="3" Margin="0,0,0,16">
+						<!-- Severity summaries -->
+
+						<UniformGrid Columns="3"
+                                     Margin="0,0,0,16">
+
+							<!-- Critical -->
 
 							<Border Background="{StaticResource AquaGuard.Brush.criticalBg}"
                                     CornerRadius="12"
@@ -932,7 +1084,10 @@
                                                Style="{StaticResource AquaGuard.Text.caption}"/>
 
 								</StackPanel>
+
 							</Border>
+
+							<!-- Warning -->
 
 							<Border Background="{StaticResource AquaGuard.Brush.warningBg}"
                                     CornerRadius="12"
@@ -956,7 +1111,10 @@
                                                Style="{StaticResource AquaGuard.Text.caption}"/>
 
 								</StackPanel>
+
 							</Border>
+
+							<!-- No data -->
 
 							<Border Background="{StaticResource AquaGuard.Brush.disabled}"
                                     CornerRadius="12"
@@ -965,10 +1123,12 @@
 								<StackPanel>
 
 									<TextBlock Text="No Data"
+                                               Foreground="{StaticResource AquaGuard.Brush.ink}"
                                                FontSize="16"
                                                FontWeight="SemiBold"/>
 
 									<TextBlock x:Name="NoDataCount"
+                                               Foreground="{StaticResource AquaGuard.Brush.ink}"
                                                FontSize="36"
                                                FontWeight="SemiBold"
                                                Margin="0,8"/>
@@ -977,9 +1137,12 @@
                                                Style="{StaticResource AquaGuard.Text.caption}"/>
 
 								</StackPanel>
+
 							</Border>
 
 						</UniformGrid>
+
+						<!-- Active conditions -->
 
 						<Border Style="{StaticResource PageCard}"
                                 Margin="0,0,0,16">
@@ -1000,7 +1163,8 @@
 								</DockPanel>
 
 								<TextBlock
-                                    Text="{Binding ElementName=DashboardAlarmNotice, Path=Text}"
+                                    Text="{Binding ElementName=DashboardAlarmNotice,
+                                        Path=Text}"
                                     Style="{StaticResource AquaGuard.Text.caption}"
                                     Margin="0,0,0,12"/>
 
@@ -1008,10 +1172,13 @@
                                     ItemsSource="{Binding ElementName=ActiveAlarms,
                                         Path=ItemsSource}"
                                     Style="{StaticResource AlarmList}"
-                                    MaxHeight="380"/>
+                                    MaxHeight="420"/>
 
 							</StackPanel>
+
 						</Border>
+
+						<!-- Alarm explanation -->
 
 						<Border Style="{StaticResource PageCard}">
 
@@ -1021,7 +1188,7 @@
                                            Style="{StaticResource AquaGuard.Text.card}"/>
 
 								<TextBlock
-                                    Text="Never infer recovery from a missing reading. Active alarms remain until a valid reading resolves the condition."
+                                    Text="Missing readings do not indicate recovery. Existing active alarms remain until a valid reading resolves the condition."
                                     Style="{StaticResource AquaGuard.Text.body}"
                                     Margin="0,12,0,16"/>
 
@@ -1031,9 +1198,11 @@
                                         Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
 							</StackPanel>
+
 						</Border>
 
 					</StackPanel>
+
 				</ScrollViewer>
 
 				<!-- ================================= -->
@@ -1051,26 +1220,100 @@
                                    Style="{StaticResource PageTitle}"/>
 
 						<TextBlock
-                            Text="Define the inclusive normal band and outer warning limits."
+                            Text="Configure the normal range and outer warning limits for each sensor."
                             Style="{StaticResource PageSubtitle}"/>
+
+						<!-- Threshold guidance -->
 
 						<Border Style="{StaticResource AquaGuard.Notice}"
                                 Margin="0,0,0,16">
 
 							<StackPanel>
 
-								<TextBlock Text="Normal includes both boundary values"
-                                           Foreground="{StaticResource AquaGuard.Brush.info}"
-                                           FontSize="16"
-                                           FontWeight="SemiBold"/>
+								<TextBlock
+                                    Text="Normal includes both boundary values"
+                                    Foreground="{StaticResource AquaGuard.Brush.info}"
+                                    FontSize="16"
+                                    FontWeight="SemiBold"/>
 
 								<TextBlock
-                                    Text="WarningLow ≤ NormalLow ≤ NormalHigh ≤ WarningHigh. Values outside the outer warning limits are Critical."
+                                    Text="WarningLow ≤ NormalLow ≤ NormalHigh ≤ WarningHigh."
                                     Style="{StaticResource AquaGuard.Text.body}"
                                     Margin="0,8,0,0"/>
 
+								<TextBlock
+                                    Text="Values outside the outer warning limits are Critical."
+                                    Style="{StaticResource AquaGuard.Text.body}"
+                                    Margin="0,4,0,0"/>
+
 							</StackPanel>
+
 						</Border>
+
+						<!-- Severity band explanation -->
+
+						<UniformGrid Columns="3"
+                                     Margin="0,0,0,16">
+
+							<Border Background="{StaticResource AquaGuard.Brush.normalBg}"
+                                    CornerRadius="8"
+                                    Padding="16"
+                                    Margin="0,0,12,0">
+
+								<StackPanel>
+
+									<TextBlock Text="Normal"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AquaGuard.Brush.normal}"/>
+
+									<TextBlock Text="Inside the inclusive normal range."
+                                               Style="{StaticResource AquaGuard.Text.caption}"
+                                               Margin="0,4,0,0"/>
+
+								</StackPanel>
+
+							</Border>
+
+							<Border Background="{StaticResource AquaGuard.Brush.warningBg}"
+                                    CornerRadius="8"
+                                    Padding="16"
+                                    Margin="0,0,12,0">
+
+								<StackPanel>
+
+									<TextBlock Text="Warning"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AquaGuard.Brush.warning}"/>
+
+									<TextBlock Text="Outside normal, within warning limits."
+                                               Style="{StaticResource AquaGuard.Text.caption}"
+                                               Margin="0,4,0,0"/>
+
+								</StackPanel>
+
+							</Border>
+
+							<Border Background="{StaticResource AquaGuard.Brush.criticalBg}"
+                                    CornerRadius="8"
+                                    Padding="16">
+
+								<StackPanel>
+
+									<TextBlock Text="Critical"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AquaGuard.Brush.critical}"/>
+
+									<TextBlock Text="Outside the outer warning limits."
+                                               Style="{StaticResource AquaGuard.Text.caption}"
+                                               Margin="0,4,0,0"/>
+
+								</StackPanel>
+
+							</Border>
+
+						</UniformGrid>
+
+						<!-- Threshold configuration -->
 
 						<Border Style="{StaticResource AquaGuard.Card}">
 
@@ -1103,7 +1346,7 @@
 
 									</StackPanel>
 
-									<StackPanel Margin="0,0,0,16">
+									<StackPanel Margin="0,0,16,16">
 
 										<Label Content="Normal low"
                                                Target="{Binding ElementName=NormalLowInput}"/>
@@ -1123,7 +1366,7 @@
 
 									</StackPanel>
 
-									<StackPanel Margin="0,0,0,16">
+									<StackPanel Margin="0,0,16,16">
 
 										<Label Content="Warning high"
                                                Target="{Binding ElementName=WarningHighInput}"/>
@@ -1157,13 +1400,16 @@
                                            Margin="0,12,0,0"/>
 
 							</StackPanel>
+
 						</Border>
 
-						<TextBlock Text="Thresholds are saved individually for the selected habitat and sensor."
-                                   Style="{StaticResource AquaGuard.Text.caption}"
-                                   Margin="0,16,0,0"/>
+						<TextBlock
+                            Text="Thresholds are saved individually for the selected habitat and sensor."
+                            Style="{StaticResource AquaGuard.Text.caption}"
+                            Margin="0,16,0,0"/>
 
 					</StackPanel>
+
 				</ScrollViewer>
 
 				<!-- ================================= -->
@@ -1185,7 +1431,7 @@
                                    Style="{StaticResource PageTitle}"/>
 
 						<TextBlock
-                            Text="Inspect local SQLite records, newest first. All timestamps are UTC."
+                            Text="Review local SQLite records for the selected habitat. All timestamps are UTC."
                             Style="{StaticResource PageSubtitle}"/>
 
 					</StackPanel>
@@ -1201,6 +1447,8 @@
 								<RowDefinition Height="*"/>
 								<RowDefinition Height="Auto"/>
 							</Grid.RowDefinitions>
+
+							<!-- History header -->
 
 							<DockPanel Margin="0,0,0,16">
 
@@ -1221,6 +1469,8 @@
                                        AutomationProperties.LiveSetting="Polite"
                                        Margin="0,0,0,12"/>
 
+							<!-- SQLite records -->
+
 							<DataGrid x:Name="HistoryRecords"
                                       Grid.Row="2"
                                       AutoGenerateColumns="False"
@@ -1234,8 +1484,40 @@
                                       GridLinesVisibility="Horizontal"
                                       RowHeight="56"
                                       FontSize="14"
-                                      Background="White"
-                                      BorderBrush="{StaticResource AquaGuard.Brush.border}">
+                                      Background="{StaticResource AquaGuard.Brush.surface}"
+                                      BorderBrush="{StaticResource AquaGuard.Brush.border}"
+                                      HorizontalGridLinesBrush="{StaticResource AquaGuard.Brush.border}"
+                                      AlternatingRowBackground="{StaticResource AquaGuard.Brush.canvas}"
+                                      AlternationCount="2">
+
+								<DataGrid.ColumnHeaderStyle>
+
+									<Style TargetType="DataGridColumnHeader">
+
+										<Setter Property="Background"
+                                                Value="{StaticResource AquaGuard.Brush.canvas}"/>
+
+										<Setter Property="Foreground"
+                                                Value="{StaticResource AquaGuard.Brush.ink}"/>
+
+										<Setter Property="FontWeight"
+                                                Value="SemiBold"/>
+
+										<Setter Property="Padding"
+                                                Value="12,8"/>
+
+										<Setter Property="MinHeight"
+                                                Value="44"/>
+
+										<Setter Property="BorderBrush"
+                                                Value="{StaticResource AquaGuard.Brush.border}"/>
+
+										<Setter Property="BorderThickness"
+                                                Value="0,0,0,1"/>
+
+									</Style>
+
+								</DataGrid.ColumnHeaderStyle>
 
 								<DataGrid.Columns>
 
@@ -1274,6 +1556,8 @@
 
 							</DataGrid>
 
+							<!-- Pagination -->
+
 							<DockPanel Grid.Row="3"
                                        Margin="0,16,0,0">
 
@@ -1302,10 +1586,15 @@
 							</DockPanel>
 
 						</Grid>
+
 					</Border>
+
 				</Grid>
 
 			</Grid>
+
 		</Grid>
+
 	</Grid>
+
 </Window>

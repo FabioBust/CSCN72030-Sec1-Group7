@@ -8,11 +8,13 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
+
                     <Border
-                        BorderBrush="{StaticResource AquaGuard.Brush.focus}"
+                        BorderBrush="{DynamicResource AquaGuard.Brush.focus}"
                         BorderThickness="2"
                         CornerRadius="8"
                         Margin="-3"/>
+
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -24,19 +26,21 @@
            TargetType="Button">
 
         <Setter Property="FontFamily"
-                Value="{StaticResource AquaGuard.Font.Primary}"/>
+                Value="{DynamicResource AquaGuard.Font.Primary}"/>
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Padding" Value="16,8"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
         <Setter Property="FocusVisualStyle"
                 Value="{StaticResource AquaGuard.Focus}"/>
 
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
+
                     <Border x:Name="ButtonBorder"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
@@ -48,30 +52,32 @@
                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                             VerticalAlignment="Center"
                             RecognizesAccessKey="True"/>
+
                     </Border>
 
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ButtonBorder"
-                                    Property="Opacity" Value="0.85"/>
-                        </Trigger>
 
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="ButtonBorder"
-                                    Property="Opacity" Value="0.7"/>
-                        </Trigger>
+                        <Trigger Property="IsEnabled"
+                                 Value="False">
 
-                        <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="ButtonBorder"
                                     Property="Background"
-                                    Value="{StaticResource AquaGuard.Brush.disabled}"/>
+                                    Value="{DynamicResource AquaGuard.Brush.disabled}"/>
+
                             <Setter Property="Foreground"
-                                    Value="{StaticResource AquaGuard.Brush.muted}"/>
+                                    Value="{DynamicResource AquaGuard.Brush.muted}"/>
+
+                            <Setter Property="Cursor"
+                                    Value="Arrow"/>
+
                         </Trigger>
+
                     </ControlTemplate.Triggers>
+
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+
     </Style>
 
     <!-- Primary action -->
@@ -81,22 +87,34 @@
            BasedOn="{StaticResource AquaGuard.Button.Base}">
 
         <Setter Property="Background"
-                Value="{StaticResource AquaGuard.Brush.primary}"/>
-        <Setter Property="Foreground" Value="White"/>
+                Value="{DynamicResource AquaGuard.Brush.primary}"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.primary}"/>
+                Value="{DynamicResource AquaGuard.Brush.primary}"/>
 
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
+
+            <Trigger Property="IsMouseOver"
+                     Value="True">
+
                 <Setter Property="Background"
-                        Value="{StaticResource AquaGuard.Brush.primaryHover}"/>
+                        Value="{DynamicResource AquaGuard.Brush.primaryHover}"/>
+
             </Trigger>
 
-            <Trigger Property="IsPressed" Value="True">
+            <Trigger Property="IsPressed"
+                     Value="True">
+
                 <Setter Property="Background"
-                        Value="{StaticResource AquaGuard.Brush.nav}"/>
+                        Value="{DynamicResource AquaGuard.Brush.nav}"/>
+
             </Trigger>
+
         </Style.Triggers>
+
     </Style>
 
     <!-- Secondary action -->
@@ -106,11 +124,74 @@
            BasedOn="{StaticResource AquaGuard.Button.Base}">
 
         <Setter Property="Background"
-                Value="{StaticResource AquaGuard.Brush.surface}"/>
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
         <Setter Property="Foreground"
-                Value="{StaticResource AquaGuard.Brush.ink}"/>
+                Value="{DynamicResource AquaGuard.Brush.ink}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.border}"/>
+                Value="{DynamicResource AquaGuard.Brush.border}"/>
+
+        <Style.Triggers>
+
+            <Trigger Property="IsMouseOver"
+                     Value="True">
+
+                <Setter Property="Background"
+                        Value="{DynamicResource AquaGuard.Brush.infoBg}"/>
+
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource AquaGuard.Brush.primary}"/>
+
+            </Trigger>
+
+            <Trigger Property="IsPressed"
+                     Value="True">
+
+                <Setter Property="Background"
+                        Value="{DynamicResource AquaGuard.Brush.border}"/>
+
+            </Trigger>
+
+        </Style.Triggers>
+
+    </Style>
+
+    <!-- Danger action -->
+
+    <Style x:Key="AquaGuard.Button.Danger"
+           TargetType="Button"
+           BasedOn="{StaticResource AquaGuard.Button.Base}">
+
+        <Setter Property="Background"
+                Value="{DynamicResource AquaGuard.Brush.critical}"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AquaGuard.Brush.critical}"/>
+
+        <Style.Triggers>
+
+            <Trigger Property="IsMouseOver"
+                     Value="True">
+
+                <Setter Property="Opacity"
+                        Value="0.9"/>
+
+            </Trigger>
+
+            <Trigger Property="IsPressed"
+                     Value="True">
+
+                <Setter Property="Opacity"
+                        Value="0.8"/>
+
+            </Trigger>
+
+        </Style.Triggers>
+
     </Style>
 
     <!-- Sidebar navigation -->
@@ -119,53 +200,149 @@
            TargetType="Button"
            BasedOn="{StaticResource AquaGuard.Button.Base}">
 
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="White"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="FontSize" Value="14"/>
-        <Setter Property="FontWeight" Value="Normal"/>
-        <Setter Property="MinHeight" Value="48"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Padding" Value="12,8"/>
-        <Setter Property="Margin" Value="0,0,0,4"/>
+        <Setter Property="Background"
+                Value="Transparent"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
+        <Setter Property="BorderBrush"
+                Value="Transparent"/>
+
+        <Setter Property="BorderThickness"
+                Value="3,0,0,0"/>
+
+        <Setter Property="FontSize"
+                Value="14"/>
+
+        <Setter Property="FontWeight"
+                Value="Normal"/>
+
+        <Setter Property="MinHeight"
+                Value="48"/>
+
+        <Setter Property="HorizontalContentAlignment"
+                Value="Left"/>
+
+        <Setter Property="Padding"
+                Value="12,8"/>
+
+        <Setter Property="Margin"
+                Value="0,0,0,4"/>
 
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
+
+            <Trigger Property="IsMouseOver"
+                     Value="True">
+
                 <Setter Property="Background"
-                        Value="{StaticResource AquaGuard.Brush.navRaised}"/>
+                        Value="{DynamicResource AquaGuard.Brush.navRaised}"/>
+
             </Trigger>
+
+            <Trigger Property="Tag"
+                     Value="Selected">
+
+                <Setter Property="Background"
+                        Value="{DynamicResource AquaGuard.Brush.navRaised}"/>
+
+                <Setter Property="FontWeight"
+                        Value="SemiBold"/>
+
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource AquaGuard.Brush.cyan}"/>
+
+            </Trigger>
+
         </Style.Triggers>
+
     </Style>
 
-    <!-- Input fields -->
+    <!-- Text inputs -->
 
     <Style x:Key="AquaGuard.Input.Text"
            TargetType="TextBox">
 
         <Setter Property="FontFamily"
-                Value="{StaticResource AquaGuard.Font.Primary}"/>
+                Value="{DynamicResource AquaGuard.Font.Primary}"/>
+
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Background" Value="White"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource AquaGuard.Brush.ink}"/>
+
+        <Setter Property="Background"
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.border}"/>
+                Value="{DynamicResource AquaGuard.Brush.border}"/>
+
         <Setter Property="BorderThickness" Value="1"/>
 
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush"
-                        Value="{StaticResource AquaGuard.Brush.focus}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
 
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Background"
-                        Value="{StaticResource AquaGuard.Brush.disabled}"/>
-            </Trigger>
-        </Style.Triggers>
+                    <Border x:Name="InputBorder"
+                            CornerRadius="8"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+
+                        <Trigger Property="IsKeyboardFocused"
+                                 Value="True">
+
+                            <Setter TargetName="InputBorder"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource AquaGuard.Brush.focus}"/>
+
+                            <Setter TargetName="InputBorder"
+                                    Property="BorderThickness"
+                                    Value="2"/>
+
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled"
+                                 Value="False">
+
+                            <Setter TargetName="InputBorder"
+                                    Property="Background"
+                                    Value="{DynamicResource AquaGuard.Brush.disabled}"/>
+
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource AquaGuard.Brush.muted}"/>
+
+                        </Trigger>
+
+                        <Trigger Property="Validation.HasError"
+                                 Value="True">
+
+                            <Setter TargetName="InputBorder"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource AquaGuard.Brush.critical}"/>
+
+                        </Trigger>
+
+                    </ControlTemplate.Triggers>
+
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+
     </Style>
+
+    <!-- Password input -->
 
     <Style x:Key="AquaGuard.Input.Password"
            TargetType="PasswordBox">
@@ -174,27 +351,84 @@
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Padding" Value="12,8"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
+
+        <Setter Property="Background"
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.border}"/>
+                Value="{DynamicResource AquaGuard.Brush.border}"/>
+
         <Setter Property="BorderThickness" Value="1"/>
 
-        <Style.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush"
-                        Value="{StaticResource AquaGuard.Brush.focus}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+
+                    <Border x:Name="PasswordBorder"
+                            CornerRadius="8"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}">
+
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+
+                    </Border>
+
+                    <ControlTemplate.Triggers>
+
+                        <Trigger Property="IsKeyboardFocused"
+                                 Value="True">
+
+                            <Setter TargetName="PasswordBorder"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource AquaGuard.Brush.focus}"/>
+
+                            <Setter TargetName="PasswordBorder"
+                                    Property="BorderThickness"
+                                    Value="2"/>
+
+                        </Trigger>
+
+                        <Trigger Property="IsEnabled"
+                                 Value="False">
+
+                            <Setter TargetName="PasswordBorder"
+                                    Property="Background"
+                                    Value="{DynamicResource AquaGuard.Brush.disabled}"/>
+
+                        </Trigger>
+
+                    </ControlTemplate.Triggers>
+
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+
     </Style>
+
+    <!-- Dropdown -->
 
     <Style x:Key="AquaGuard.Input.ComboBox"
            TargetType="ComboBox">
 
+        <Setter Property="FontFamily"
+                Value="{DynamicResource AquaGuard.Font.Primary}"/>
+
         <Setter Property="FontSize" Value="16"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Padding" Value="12,6"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.border}"/>
+                Value="{DynamicResource AquaGuard.Brush.border}"/>
+
+        <Setter Property="Foreground"
+                Value="{DynamicResource AquaGuard.Brush.ink}"/>
+
+        <Setter Property="FocusVisualStyle"
+                Value="{StaticResource AquaGuard.Focus}"/>
+
     </Style>
 
     <!-- Shared card -->
@@ -203,13 +437,19 @@
            TargetType="Border">
 
         <Setter Property="Background"
-                Value="{StaticResource AquaGuard.Brush.surface}"/>
+                Value="{DynamicResource AquaGuard.Brush.surface}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.border}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius"
-                Value="{StaticResource AquaGuard.Radius.Card}"/>
-        <Setter Property="Padding" Value="24"/>
+                Value="{DynamicResource AquaGuard.Brush.border}"/>
+
+        <Setter Property="BorderThickness"
+                Value="1"/>
+
+        <Setter Property="CornerRadius" Value="12"/>
+
+        <Setter Property="Padding"
+                Value="24"/>
+
     </Style>
 
     <!-- Information notice -->
@@ -218,12 +458,48 @@
            TargetType="Border">
 
         <Setter Property="Background"
-                Value="{StaticResource AquaGuard.Brush.infoBg}"/>
+                Value="{DynamicResource AquaGuard.Brush.infoBg}"/>
+
         <Setter Property="BorderBrush"
-                Value="{StaticResource AquaGuard.Brush.info}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="8"/>
-        <Setter Property="Padding" Value="16"/>
+                Value="{DynamicResource AquaGuard.Brush.info}"/>
+
+        <Setter Property="BorderThickness"
+                Value="1"/>
+
+        <Setter Property="CornerRadius"
+                Value="8"/>
+
+        <Setter Property="Padding"
+                Value="16"/>
+
+    </Style>
+
+    <!-- Warning notice -->
+
+    <Style x:Key="AquaGuard.Notice.Warning"
+           TargetType="Border"
+           BasedOn="{StaticResource AquaGuard.Notice}">
+
+        <Setter Property="Background"
+                Value="{DynamicResource AquaGuard.Brush.warningBg}"/>
+
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AquaGuard.Brush.warning}"/>
+
+    </Style>
+
+    <!-- Error notice -->
+
+    <Style x:Key="AquaGuard.Notice.Error"
+           TargetType="Border"
+           BasedOn="{StaticResource AquaGuard.Notice}">
+
+        <Setter Property="Background"
+                Value="{DynamicResource AquaGuard.Brush.criticalBg}"/>
+
+        <Setter Property="BorderBrush"
+                Value="{DynamicResource AquaGuard.Brush.critical}"/>
+
     </Style>
 
 </ResourceDictionary>

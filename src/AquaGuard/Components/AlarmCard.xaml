@@ -4,34 +4,105 @@
              MinHeight="56">
 
     <Border Background="{StaticResource AquaGuard.Brush.surface}"
-            BorderBrush="{StaticResource AquaGuard.Brush.border}"
             BorderThickness="1"
             CornerRadius="8"
             Padding="12,8"
             Margin="0,0,0,6">
 
+        <Border.Style>
+            <Style TargetType="Border">
+
+                <Setter Property="BorderBrush"
+                        Value="{StaticResource AquaGuard.Brush.border}"/>
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding Severity}"
+                                 Value="Critical">
+
+                        <Setter Property="BorderBrush"
+                                Value="{StaticResource AquaGuard.Brush.critical}"/>
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding Severity}"
+                                 Value="Warning">
+
+                        <Setter Property="BorderBrush"
+                                Value="{StaticResource AquaGuard.Brush.warning}"/>
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
+        </Border.Style>
+
         <Grid>
+
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="76"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <TextBlock
-                Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}"
-                Style="{StaticResource AquaGuard.Text.caption}"
-                VerticalAlignment="Center"/>
+            <!-- Timestamp -->
 
-            <StackPanel Grid.Column="1">
+            <StackPanel VerticalAlignment="Center">
 
-                <WrapPanel>
+                <TextBlock x:Name="AlarmTime"
+                           Style="{StaticResource AquaGuard.Text.caption}"/>
 
-                    <TextBlock Text="{Binding DeviceId}"
-                               FontSize="14"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource AquaGuard.Brush.ink}"/>
+                <TextBlock Text="UTC"
+                           FontSize="12"
+                           Foreground="{StaticResource AquaGuard.Brush.muted}"/>
 
-                    <TextBlock Text=" · "
-                               FontSize="14"/>
+            </StackPanel>
+
+            <!-- Alarm information -->
+
+            <StackPanel Grid.Column="1"
+                        Margin="0,0,8,0">
+
+                <TextBlock x:Name="AlarmSensorName"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource AquaGuard.Brush.ink}"/>
+
+                <Border HorizontalAlignment="Left"
+                        CornerRadius="8"
+                        Padding="8,4"
+                        Margin="0,4,0,0">
+
+                    <Border.Style>
+                        <Style TargetType="Border">
+
+                            <Setter Property="Background"
+                                    Value="{StaticResource AquaGuard.Brush.infoBg}"/>
+
+                            <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding Severity}"
+                                             Value="Critical">
+
+                                    <Setter Property="Background"
+                                            Value="{StaticResource AquaGuard.Brush.criticalBg}"/>
+
+                                </DataTrigger>
+
+                                <DataTrigger Binding="{Binding Severity}"
+                                             Value="Warning">
+
+                                    <Setter Property="Background"
+                                            Value="{StaticResource AquaGuard.Brush.warningBg}"/>
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+                    </Border.Style>
 
                     <TextBlock FontSize="14"
                                FontWeight="SemiBold">
@@ -40,7 +111,7 @@
                             <Style TargetType="TextBlock">
 
                                 <Setter Property="Text"
-                                        Value="{Binding Severity}"/>
+                                        Value="{Binding Severity, TargetNullValue=Alert}"/>
 
                                 <Setter Property="Foreground"
                                         Value="{StaticResource AquaGuard.Brush.muted}"/>
@@ -48,23 +119,29 @@
                                 <Style.Triggers>
 
                                     <DataTrigger Binding="{Binding Severity}"
-                                                 Value="Warning">
+                                                 Value="Critical">
+
                                         <Setter Property="Foreground"
-                                                Value="{StaticResource AquaGuard.Brush.warning}"/>
+                                                Value="{StaticResource AquaGuard.Brush.critical}"/>
+
                                     </DataTrigger>
 
                                     <DataTrigger Binding="{Binding Severity}"
-                                                 Value="Critical">
+                                                 Value="Warning">
+
                                         <Setter Property="Foreground"
-                                                Value="{StaticResource AquaGuard.Brush.critical}"/>
+                                                Value="{StaticResource AquaGuard.Brush.warning}"/>
+
                                     </DataTrigger>
 
                                 </Style.Triggers>
+
                             </Style>
                         </TextBlock.Style>
+
                     </TextBlock>
 
-                </WrapPanel>
+                </Border>
 
                 <TextBlock Text="{Binding Message}"
                            Style="{StaticResource AquaGuard.Text.caption}"
@@ -72,6 +149,17 @@
                            Margin="0,4,0,0"/>
 
             </StackPanel>
+
+            <!-- Inspect action -->
+
+            <Button Grid.Column="2"
+                    Content="Inspect"
+                    Click="InspectAlarm"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Padding="8,4"
+                    AutomationProperties.Name="Inspect environmental alarm"
+                    Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
         </Grid>
 
