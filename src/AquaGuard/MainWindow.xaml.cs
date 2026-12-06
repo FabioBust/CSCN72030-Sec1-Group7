@@ -1,15 +1,17 @@
 
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using System.Collections.Generic;
 using AquaGuard.Core;
 using AquaGuard.Data;
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
 using Microsoft.Data.Sqlite;
-using System.IO;
 
 namespace AquaGuard;
 
@@ -87,36 +89,29 @@ public partial class MainWindow : Window
             hub.AlarmLoggingFailed
                 ? "Alarm history is waiting for SQLite storage."
                 : ""
-
         }.Where(message => message.Length > 0));
     }
 
     private void ShowSelectedReadings()
     {
         SensorReadings.ItemsSource = latestReadings
-            .Where(r => r.HabitatId ==
-                SelectedHabitat?.HabitatId)
+            .Where(reading =>
+                reading.HabitatId == SelectedHabitat?.HabitatId)
             .ToList();
 
         var alarms = hub.ActiveAlerts
-            .Where(alert => alert.HabitatId ==
-                SelectedHabitat?.HabitatId)
-            .Select(alert =>
-                $"{alert.HabitatId} / {alert.DeviceId} — " +
-                $"{alert.Severity} at " +
-                $"{alert.Timestamp:yyyy-MM-dd HH:mm:ss} UTC")
+            .Where(alert =>
+                alert.HabitatId == SelectedHabitat?.HabitatId)
+            .OrderByDescending(alert => alert.Timestamp)
             .ToList();
 
-        ActiveAlarms.ItemsSource =
-            alarms.Count == 0
-                ? ["No active alarms."]
-                : alarms;
+        ActiveAlarms.ItemsSource = alarms;
     }
 
     // HABITAT SELECTION
 
     private void SelectHabitat(
-        object sender, RoutedEventArgs e)
+        object sender, SelectionChangedEventArgs e)
     {
         UpdateSelection();
     }
@@ -128,8 +123,6 @@ public partial class MainWindow : Window
         HistoryButton.IsEnabled =
             SelectedHabitat is not null;
 
-        // Heater and chiller
-
         var heater = SelectedHabitat?.Equipment
             .OfType<HeaterChiller>()
             .SingleOrDefault();
@@ -139,8 +132,6 @@ public partial class MainWindow : Window
 
         HeaterTarget.IsEnabled = heater is not null;
 
-        // Food dispenser
-
         var feeder = SelectedHabitat?.Equipment
             .OfType<FoodDispenser>()
             .SingleOrDefault();
@@ -149,10 +140,8 @@ public partial class MainWindow : Window
 
         FeederToggle.Content =
             feeder?.IsEnabled == true
-                ? "_Disable food dispenser"
-                : "_Enable food dispenser";
-
-        // Circulation pump
+                ? "Disable food dispenser"
+                : "Enable food dispenser";
 
         var pump = SelectedHabitat?.Equipment
             .OfType<CirculationPump>()
@@ -172,8 +161,6 @@ public partial class MainWindow : Window
             pump?.SpeedPercentage
                 .ToString(CultureInfo.CurrentCulture) ?? "";
 
-        // Filter system
-
         var filter = SelectedHabitat?.Equipment
             .OfType<FilterSystem>()
             .SingleOrDefault();
@@ -184,8 +171,6 @@ public partial class MainWindow : Window
             filter?.IsOn == true
                 ? "Turn filter off"
                 : "Turn filter on";
-
-        // Aerator
 
         var aerator = SelectedHabitat?.Equipment
             .OfType<Aerator>()
@@ -208,9 +193,47 @@ public partial class MainWindow : Window
 
         CommandFeedback.Text = "";
 
-        // Update threshold configuration
-
         UpdateThresholdSensors();
+    }
+
+    // DASHBOARD NAVIGATION
+
+    private void NavigateDashboard(
+        object sender, RoutedEventArgs e)
+    {
+        DashboardScroll.ScrollToTop();
+    }
+
+    private void OpenHabitatClick(
+        object sender, RoutedEventArgs e)
+    {
+        HabitatSection.BringIntoView();
+    }
+
+    private void OpenEquipmentClick(
+        object sender, RoutedEventArgs e)
+    {
+        StaffControlsExpander.IsExpanded = true;
+
+        Dispatcher.BeginInvoke(
+            new Action(() => EquipmentSection.BringIntoView()),
+            DispatcherPriority.Loaded);
+    }
+
+    private void OpenAlarmsClick(
+        object sender, RoutedEventArgs e)
+    {
+        AttentionSection.BringIntoView();
+    }
+
+    private void OpenThresholdsClick(
+        object sender, RoutedEventArgs e)
+    {
+        StaffControlsExpander.IsExpanded = true;
+
+        Dispatcher.BeginInvoke(
+            new Action(() => ThresholdsSection.BringIntoView()),
+            DispatcherPriority.Loaded);
     }
 
     // HEATER CONTROL
@@ -273,7 +296,7 @@ public partial class MainWindow : Window
             "Enter 15.0–32.0 °C in 0.5 °C increments.";
     }
 
-    // FOOD DISPENSER CONTROL
+    // FOOD DISPENSER
 
     private void ToggleFeeder(
         object sender, RoutedEventArgs e)
@@ -297,15 +320,15 @@ public partial class MainWindow : Window
 
         FeederToggle.Content =
             feeder.IsEnabled
-                ? "_Disable food dispenser"
-                : "_Enable food dispenser";
+                ? "Disable food dispenser"
+                : "Enable food dispenser";
 
         CommandFeedback.Text =
             $"{feeder.Name}: " +
             $"{(feeder.IsEnabled ? "enabled" : "disabled")}.";
     }
 
-    // NAVIGATION
+    // MODE SELECTION AND HISTORY
 
     private void BackToLogin(
         object sender, RoutedEventArgs e)
@@ -326,7 +349,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // CIRCULATION PUMP CONTROL
+    // CIRCULATION PUMP
 
     private void TogglePump(
         object sender, RoutedEventArgs e)
@@ -368,7 +391,7 @@ public partial class MainWindow : Window
             PumpSpeed.Text);
     }
 
-    // FILTER SYSTEM CONTROL
+    // FILTER
 
     private void ToggleFilter(
         object sender, RoutedEventArgs e)
@@ -399,7 +422,7 @@ public partial class MainWindow : Window
             $"{filter.Name}: {(filter.IsOn ? "on" : "off")}.";
     }
 
-    // AERATOR CONTROL
+    // AERATOR
 
     private void ToggleAerator(
         object sender, RoutedEventArgs e)
@@ -459,7 +482,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // EQUIPMENT PERCENTAGE VALIDATION
+    // EQUIPMENT PERCENTAGES
 
     private void ApplyPercentage(
         IDevice? device,
@@ -546,8 +569,6 @@ public partial class MainWindow : Window
 
     private void LoadSensorThresholds()
     {
-        // Prevent errors during window initialization
-
         if (ThresholdSensorSelection == null ||
             ApplyThresholdButton == null ||
             WarningLowInput == null ||
@@ -615,8 +636,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Validate numeric input
-
         if (!double.TryParse(
                 WarningLowInput.Text,
                 out double warningLow) ||
@@ -639,8 +658,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        // Reject NaN and infinity
-
         if (!double.IsFinite(warningLow) ||
             !double.IsFinite(normalLow) ||
             !double.IsFinite(normalHigh) ||
@@ -651,8 +668,6 @@ public partial class MainWindow : Window
 
             return;
         }
-
-        // Create the threshold configuration
 
         var thresholds = new SensorThresholds
         {

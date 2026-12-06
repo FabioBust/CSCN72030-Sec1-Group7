@@ -9,7 +9,7 @@
     "WarningLow": 3,
     "NormalLow": 4,
     "NormalHigh": 5,
-    "WarningHigh": 7
+    "WarningHigh": 7.5
   },
   "ph": {
     "WarningLow": 6,

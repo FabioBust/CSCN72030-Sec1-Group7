@@ -3,121 +3,135 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:components="clr-namespace:AquaGuard.Components"
         Title="AquaGuard | Staff Dashboard"
-        Width="1400"
-        Height="850"
-        MinWidth="1000"
-        MinHeight="700"
+        Width="1500" Height="900"
+        MinWidth="1100" MinHeight="700"
         Background="{StaticResource AquaGuard.Brush.canvas}"
         FontFamily="{StaticResource AquaGuard.Font.Primary}">
 
+	<Window.Resources>
+		<Style x:Key="DashboardPanel" TargetType="Border">
+			<Setter Property="Background" Value="White"/>
+			<Setter Property="BorderBrush" Value="#D9E3E9"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="CornerRadius" Value="10"/>
+			<Setter Property="Padding" Value="16"/>
+		</Style>
+
+		<Style x:Key="DashboardHeading" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="19"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Foreground" Value="#102C3C"/>
+		</Style>
+
+		<Style x:Key="SidebarButton" TargetType="Button">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="HorizontalContentAlignment" Value="Left"/>
+			<Setter Property="Padding" Value="14,12"/>
+			<Setter Property="Margin" Value="0,0,0,4"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Cursor" Value="Hand"/>
+		</Style>
+
+		<Style x:Key="SummaryLabel" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="11"/>
+			<Setter Property="Foreground" Value="#526875"/>
+		</Style>
+	</Window.Resources>
+
 	<Grid>
 		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="240"/>
+			<ColumnDefinition Width="200"/>
 			<ColumnDefinition Width="*"/>
 		</Grid.ColumnDefinitions>
 
-		<!-- NAVIGATION SIDEBAR -->
-
-		<Border Grid.Column="0"
-                Background="{StaticResource AquaGuard.Brush.nav}">
-
+		<!-- SIDEBAR -->
+		<Border Grid.Column="0" Background="#082B40">
 			<DockPanel LastChildFill="True">
 
 				<StackPanel DockPanel.Dock="Bottom"
-                            Margin="24,0,24,24">
-
-					<Separator Margin="0,0,0,16"
-                               Background="{StaticResource AquaGuard.Brush.navRaised}"/>
+                            Margin="20,0,20,24">
+					<Separator Background="#103F57"
+                               Margin="0,0,0,14"/>
 
 					<TextBlock Text="LOCAL INSTALLATION"
-                               FontSize="12"
-                               Foreground="{StaticResource AquaGuard.Brush.cyan}"
-                               Margin="0,0,0,8"/>
+                               Foreground="#00C2D4"
+                               FontSize="11"/>
 
 					<TextBlock Text="WPF · .NET 10"
+                               Foreground="White"
                                FontSize="12"
-                               Foreground="White"/>
+                               Margin="0,8,0,0"/>
 
 					<TextBlock Text="Staff workspace"
-                               FontSize="12"
                                Foreground="#B8CDD8"
-                               Margin="0,4,0,0"/>
+                               FontSize="12"
+                               Margin="0,4,0,14"/>
 
+					<Button Content="← Log out / modes"
+                            Click="BackToLogin"
+                            Style="{StaticResource SidebarButton}"/>
 				</StackPanel>
 
-				<StackPanel Margin="16,32,16,0">
-
+				<StackPanel Margin="14,26,14,0">
 					<TextBlock Text="AquaGuard"
                                Foreground="White"
-                               FontSize="24"
+                               FontSize="22"
                                FontWeight="SemiBold"
-                               Margin="8,0,0,4"/>
+                               Margin="7,0,0,8"/>
 
 					<TextBlock Text="OCEAN OPERATIONS"
-                               Foreground="{StaticResource AquaGuard.Brush.cyan}"
-                               FontSize="12"
-                               Margin="8,0,0,40"/>
+                               Foreground="#00C2D4"
+                               FontSize="11"
+                               Margin="7,0,0,36"/>
 
-					<Border Background="{StaticResource AquaGuard.Brush.navRaised}"
-                            CornerRadius="8"
-                            Padding="16"
-                            Margin="0,0,0,8">
-
-						<TextBlock Text="Dashboard"
-                                   Foreground="White"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"/>
+					<Border Background="#103F57"
+                            CornerRadius="7"
+                            Margin="0,0,0,6">
+						<Button Content="Dashboard"
+                                Click="NavigateDashboard"
+                                FontWeight="SemiBold"
+                                Style="{StaticResource SidebarButton}"
+                                Margin="0"/>
 					</Border>
 
-					<TextBlock Text="Habitat Monitoring"
-                               Foreground="White"
-                               FontSize="16"
-                               Margin="16,16"/>
+					<Button Content="Habitat monitoring"
+                            Click="OpenHabitatClick"
+                            Style="{StaticResource SidebarButton}"/>
 
-					<TextBlock Text="Equipment Controls"
-                               Foreground="White"
-                               FontSize="16"
-                               Margin="16,16"/>
+					<Button Content="Equipment controls"
+                            Click="OpenEquipmentClick"
+                            Style="{StaticResource SidebarButton}"/>
 
-					<TextBlock Text="Environmental Alarms"
-                               Foreground="White"
-                               FontSize="16"
-                               Margin="16,16"/>
+					<Button Content="Environmental alarms"
+                            Click="OpenAlarmsClick"
+                            Style="{StaticResource SidebarButton}"/>
 
-					<TextBlock Text="Sensor Thresholds"
-                               Foreground="White"
-                               FontSize="16"
-                               Margin="16,16"/>
+					<Button Content="Sensor thresholds"
+                            Click="OpenThresholdsClick"
+                            Style="{StaticResource SidebarButton}"/>
 
-					<TextBlock Text="History &amp; Events"
-                               Foreground="White"
-                               FontSize="16"
-                               Margin="16,16"/>
-
+					<Button Content="History &amp; events"
+                            Click="ShowHistory"
+                            Style="{StaticResource SidebarButton}"/>
 				</StackPanel>
-
 			</DockPanel>
-
 		</Border>
 
-		<!-- MAIN CONTENT AREA -->
-
+		<!-- RIGHT SIDE -->
 		<Grid Grid.Column="1">
-
 			<Grid.RowDefinitions>
 				<RowDefinition Height="52"/>
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
 
 			<!-- TOP HEADER -->
-
 			<Border Grid.Row="0"
                     Background="White"
-                    BorderBrush="#C9D8E1"
+                    BorderBrush="#D9E3E9"
                     BorderThickness="0,0,0,1">
-
 				<Grid Margin="24,0">
-
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="*"/>
 						<ColumnDefinition Width="Auto"/>
@@ -131,7 +145,6 @@
 					<StackPanel Grid.Column="1"
                                 Orientation="Horizontal"
                                 VerticalAlignment="Center">
-
 						<TextBlock Text="File sensors · poll every 1 s"
                                    FontSize="11"
                                    Foreground="#526875"
@@ -141,43 +154,34 @@
 						<Border Background="#E4F4FA"
                                 CornerRadius="6"
                                 Padding="10,5">
-
 							<TextBlock Text="Synthetic sample"
                                        FontSize="11"
                                        Foreground="#0B6385"/>
-
 						</Border>
-
 					</StackPanel>
-
 				</Grid>
-
 			</Border>
 
-			<!-- DASHBOARD CONTENT -->
-
-			<ScrollViewer Grid.Row="1"
+			<!-- SCROLLABLE DASHBOARD -->
+			<ScrollViewer x:Name="DashboardScroll"
+                          Grid.Row="1"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
 
 				<StackPanel Margin="24">
 
-					<!-- DASHBOARD HEADING -->
-
 					<TextBlock Text="Staff dashboard"
-                               FontFamily="Segoe UI"
-                               FontSize="32"
+                               FontSize="29"
                                FontWeight="SemiBold"
                                Foreground="#102C3C"
-                               Margin="0,0,0,8"/>
+                               Margin="0,0,0,6"/>
 
 					<TextBlock Text="Your habitat at a glance. Review conditions, then act with confidence."
-                               FontSize="14"
+                               FontSize="13"
                                Foreground="#526875"
-                               Margin="0,0,0,24"/>
+                               Margin="0,0,0,16"/>
 
-					<!-- SYSTEM STATUS -->
-
+					<!-- ERRORS AND SYSTEM FEEDBACK -->
 					<TextBlock x:Name="SensorStatus"
                                Foreground="#B42332"
                                TextWrapping="Wrap"/>
@@ -188,55 +192,58 @@
 
 					<TextBlock x:Name="AlarmStatus"
                                Foreground="#B42332"
-                               TextWrapping="Wrap"/>
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,4"/>
 
-					<!-- HABITAT SELECTION -->
-
-					<Label Content="_Habitat"
-                           Target="{Binding ElementName=HabitatSelection}"/>
+					<!-- HABITAT SELECTOR -->
+					<TextBlock Text="Selected habitat"
+                               FontSize="12"
+                               Foreground="#526875"
+                               Margin="0,0,0,5"/>
 
 					<ComboBox x:Name="HabitatSelection"
                               DisplayMemberPath="Name"
                               SelectionChanged="SelectHabitat"
-                              MinHeight="44"
-                              Margin="0,0,0,24"/>
+                              MinHeight="38"
+                              Margin="0,0,0,18"/>
 
 					<!-- LIVE SENSOR CARDS -->
+					<Border x:Name="HabitatSection"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Margin="0,0,0,14">
 
-					<ListView x:Name="SensorReadings"
-                              Background="Transparent"
-                              BorderThickness="0"
-                              HorizontalContentAlignment="Stretch"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              Margin="0,0,0,20">
+						<ListView x:Name="SensorReadings"
+                                  Background="Transparent"
+                                  BorderThickness="0"
+                                  HorizontalContentAlignment="Stretch"
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
 
-						<ListView.ItemsPanel>
-							<ItemsPanelTemplate>
-								<WrapPanel/>
-							</ItemsPanelTemplate>
-						</ListView.ItemsPanel>
+							<ListView.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel/>
+								</ItemsPanelTemplate>
+							</ListView.ItemsPanel>
 
-						<ListView.ItemContainerStyle>
-							<Style TargetType="ListViewItem">
-								<Setter Property="Padding" Value="0"/>
-								<Setter Property="Margin" Value="0,0,12,12"/>
-								<Setter Property="BorderThickness" Value="0"/>
-								<Setter Property="Background" Value="Transparent"/>
-							</Style>
-						</ListView.ItemContainerStyle>
+							<ListView.ItemContainerStyle>
+								<Style TargetType="ListViewItem">
+									<Setter Property="Padding" Value="0"/>
+									<Setter Property="Margin" Value="0,0,12,12"/>
+									<Setter Property="Background" Value="Transparent"/>
+									<Setter Property="BorderThickness" Value="0"/>
+								</Style>
+							</ListView.ItemContainerStyle>
 
-						<ListView.ItemTemplate>
-							<DataTemplate>
-								<components:SensorReadingCard/>
-							</DataTemplate>
-						</ListView.ItemTemplate>
+							<ListView.ItemTemplate>
+								<DataTemplate>
+									<components:SensorReadingCard/>
+								</DataTemplate>
+							</ListView.ItemTemplate>
+						</ListView>
+					</Border>
 
-					</ListView>
-
-					<!-- HABITAT AND ATTENTION PANELS -->
-
-					<Grid Margin="0,0,0,24">
-
+					<!-- MIDDLE PANELS -->
+					<Grid Margin="0,0,0,16">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="*"/>
 							<ColumnDefinition Width="16"/>
@@ -244,301 +251,319 @@
 						</Grid.ColumnDefinitions>
 
 						<!-- HABITAT OVERVIEW -->
-
 						<Border Grid.Column="0"
-                                Background="White"
-                                BorderBrush="#C9D8E1"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="16">
-
+                                Style="{StaticResource DashboardPanel}">
 							<StackPanel>
 
-								<!-- DYNAMIC HABITAT IMAGE -->
-
-								<Border Height="190"
+								<Border Height="170"
+                                        Background="#083653"
                                         CornerRadius="8"
-                                        ClipToBounds="True"
-                                        Background="#083653">
+                                        ClipToBounds="True">
 
 									<Image Stretch="UniformToFill">
-
 										<Image.Style>
 											<Style TargetType="Image">
-
-												<!-- Default image -->
 												<Setter Property="Source"
                                                         Value="/Assets/ReefPreview.png"/>
 
 												<Style.Triggers>
-
-													<!-- Freshwater habitat -->
 													<DataTrigger Binding="{Binding ElementName=HabitatSelection, Path=SelectedItem.Name}"
                                                                  Value="freshwater">
-
 														<Setter Property="Source"
                                                                 Value="/Assets/FreshWaterPreview.png"/>
-
 													</DataTrigger>
-
-													<!-- Reef habitat -->
-													<DataTrigger Binding="{Binding ElementName=HabitatSelection, Path=SelectedItem.Name}"
-                                                                 Value="reef">
-
-														<Setter Property="Source"
-                                                                Value="/Assets/ReefPreview.png"/>
-
-													</DataTrigger>
-
 												</Style.Triggers>
-
 											</Style>
 										</Image.Style>
-
 									</Image>
-
 								</Border>
 
-								<!-- HABITAT NAME -->
+								<Grid Margin="0,12,0,0">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*"/>
+										<ColumnDefinition Width="Auto"/>
+									</Grid.ColumnDefinitions>
 
-								<TextBlock Text="{Binding ElementName=HabitatSelection, Path=SelectedItem.Name, TargetNullValue=No habitat selected}"
-                                           FontSize="20"
-                                           FontWeight="SemiBold"
-                                           Foreground="#102C3C"
-                                           Margin="0,14,0,6"/>
+									<StackPanel>
+										<TextBlock Text="{Binding ElementName=HabitatSelection, Path=SelectedItem.Name, TargetNullValue=No habitat selected}"
+                                                   Style="{StaticResource DashboardHeading}"/>
 
-								<TextBlock Text="Local sensor feed · Live simulation"
-                                           FontSize="13"
-                                           Foreground="#526875"/>
+										<TextBlock Text="Local sensor feed · Live simulation"
+                                                   FontSize="12"
+                                                   Foreground="#526875"
+                                                   Margin="0,5,0,0"/>
+									</StackPanel>
 
-								<TextBlock Text="Habitat overview"
-                                           FontSize="12"
-                                           Foreground="#0B6385"
-                                           Margin="0,16,0,0"/>
-
+									<Button Grid.Column="1"
+                                            Content="Open habitat →"
+                                            Click="OpenHabitatClick"
+                                            VerticalAlignment="Center"
+                                            Padding="12,8"
+                                            Style="{StaticResource AquaGuard.Button.Secondary}"/>
+								</Grid>
 							</StackPanel>
-
 						</Border>
 
 						<!-- NEEDS YOUR ATTENTION -->
+						<Border x:Name="AttentionSection"
+                                Grid.Column="2"
+                                Style="{StaticResource DashboardPanel}">
 
-						<Border Grid.Column="2"
-                                Background="White"
-                                BorderBrush="#C9D8E1"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="16">
+							<StackPanel>
+								<TextBlock Text="Needs your attention"
+                                           Style="{StaticResource DashboardHeading}"
+                                           Margin="0,0,0,6"/>
 
-							<DockPanel LastChildFill="True">
-
-								<TextBlock DockPanel.Dock="Top"
-                                           Text="Needs your attention"
-                                           FontSize="20"
-                                           FontWeight="SemiBold"
-                                           Foreground="#102C3C"
-                                           Margin="0,0,0,8"/>
-
-								<TextBlock DockPanel.Dock="Top"
-                                           Text="Active alerts for the selected habitat"
-                                           FontSize="13"
+								<TextBlock Text="Active alerts for the selected habitat"
+                                           FontSize="12"
                                            Foreground="#526875"
-                                           Margin="0,0,0,16"/>
+                                           Margin="0,0,0,12"/>
+
+								<TextBlock Text="No active alarms."
+                                           Foreground="#146C43"
+                                           FontSize="13"
+                                           Margin="0,12">
+									<TextBlock.Style>
+										<Style TargetType="TextBlock">
+											<Setter Property="Visibility" Value="Collapsed"/>
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding ElementName=ActiveAlarms, Path=Items.Count}"
+                                                             Value="0">
+													<Setter Property="Visibility" Value="Visible"/>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</TextBlock.Style>
+								</TextBlock>
 
 								<ListBox x:Name="ActiveAlarms"
                                          Background="Transparent"
                                          BorderThickness="0"
-                                         MinHeight="120"
-                                         MaxHeight="310"
+                                         MinHeight="110"
+                                         MaxHeight="290"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
 
 									<ListBox.ItemContainerStyle>
 										<Style TargetType="ListBoxItem">
 											<Setter Property="Padding" Value="0"/>
-											<Setter Property="Margin" Value="0,0,0,8"/>
+											<Setter Property="Margin" Value="0"/>
+											<Setter Property="BorderThickness" Value="0"/>
 											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 										</Style>
 									</ListBox.ItemContainerStyle>
 
 									<ListBox.ItemTemplate>
 										<DataTemplate>
-
-											<Border BorderBrush="#DFE7EC"
-                                                    BorderThickness="1"
-                                                    Background="White"
-                                                    CornerRadius="8"
-                                                    Padding="12">
-
-												<TextBlock Text="{Binding}"
-                                                           FontSize="13"
-                                                           Foreground="#102C3C"
-                                                           TextWrapping="Wrap"/>
-
-											</Border>
-
+											<components:AlarmCard/>
 										</DataTemplate>
 									</ListBox.ItemTemplate>
-
 								</ListBox>
-
-							</DockPanel>
-
+							</StackPanel>
 						</Border>
-
 					</Grid>
 
-					<!-- TEMPORARY STAFF CONTROLS -->
+					<!-- BOTTOM SUMMARY CARDS -->
+					<Grid Margin="0,0,0,16">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="14"/>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="14"/>
+							<ColumnDefinition Width="*"/>
+						</Grid.ColumnDefinitions>
 
-					<TextBlock Text="Staff controls"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Foreground="#102C3C"
-                               Margin="0,0,0,12"/>
+						<!-- CONNECTED EQUIPMENT -->
+						<Border Grid.Column="0"
+                                Style="{StaticResource DashboardPanel}">
+							<StackPanel>
+								<TextBlock Text="HUB EQUIPMENT"
+                                           Style="{StaticResource SummaryLabel}"/>
 
-					<!-- HEATER, FEEDER, HISTORY -->
+								<TextBlock Text="{Binding ElementName=HabitatSelection, Path=SelectedItem.Equipment.Count, StringFormat={}{0} connected, TargetNullValue=0 connected}"
+                                           FontSize="25"
+                                           FontWeight="SemiBold"
+                                           Foreground="#102C3C"
+                                           Margin="0,8,0,6"/>
 
-					<WrapPanel Margin="0,0,0,8">
+								<TextBlock Text="Equipment registered for this habitat"
+                                           FontSize="11"
+                                           Foreground="#526875"
+                                           TextWrapping="Wrap"/>
+							</StackPanel>
+						</Border>
 
-						<Label Content="_Target (°C)"
-                               Target="{Binding ElementName=HeaterTarget}"/>
+						<!-- ACTIVE ALARM COUNT -->
+						<Border Grid.Column="2"
+                                Style="{StaticResource DashboardPanel}">
+							<StackPanel>
+								<TextBlock Text="ENVIRONMENTAL ALARMS"
+                                           Style="{StaticResource SummaryLabel}"/>
 
-						<TextBox x:Name="HeaterTarget"
-                                 Width="75"/>
+								<TextBlock Text="{Binding ElementName=ActiveAlarms, Path=Items.Count, StringFormat={}{0} active}"
+                                           FontSize="25"
+                                           FontWeight="SemiBold"
+                                           Foreground="#102C3C"
+                                           Margin="0,8,0,6"/>
 
-						<Button Content="_Apply heater target"
-                                Click="ApplyTarget"
-                                Margin="8,0"
-                                Style="{StaticResource AquaGuard.Button.Primary}"/>
+								<TextBlock Text="Live alerts · simulated data"
+                                           FontSize="11"
+                                           Foreground="#526875"/>
+							</StackPanel>
+						</Border>
 
-						<Button x:Name="FeederToggle"
-                                Click="ToggleFeeder"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
+						<!-- QUICK ACTIONS -->
+						<Border Grid.Column="4"
+                                Style="{StaticResource DashboardPanel}">
+							<StackPanel>
+								<TextBlock Text="Continue your workflow"
+                                           FontSize="15"
+                                           FontWeight="SemiBold"
+                                           Foreground="#102C3C"
+                                           Margin="0,0,0,12"/>
 
-						<Button x:Name="HistoryButton"
-                                Content="View histor_y"
-                                Click="ShowHistory"
-                                Margin="8,0,0,0"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
+								<WrapPanel>
+									<Button Content="Equipment"
+                                            Click="OpenEquipmentClick"
+                                            Style="{StaticResource AquaGuard.Button.Primary}"
+                                            Margin="0,0,8,0"
+                                            Padding="14,7"/>
 
-						<Button Content="_Back to mode selection"
-                                Click="BackToLogin"
-                                Margin="8,0"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
+									<Button Content="History"
+                                            Click="ShowHistory"
+                                            Style="{StaticResource AquaGuard.Button.Secondary}"
+                                            Padding="14,7"/>
+								</WrapPanel>
+							</StackPanel>
+						</Border>
+					</Grid>
 
-					</WrapPanel>
+					<!-- COLLAPSIBLE STAFF TOOLS -->
+					<!-- Retained until dedicated pages are ready -->
+					<Expander x:Name="StaffControlsExpander"
+                              Header="Staff tools · equipment and sensor thresholds"
+                              IsExpanded="False"
+                              Margin="0,0,0,30">
 
-					<!-- EQUIPMENT CONTROLS -->
+						<StackPanel Margin="4,14,4,8">
 
-					<WrapPanel Margin="0,0,0,16">
+							<TextBlock Text="Equipment controls"
+                                       x:Name="EquipmentSection"
+                                       Style="{StaticResource DashboardHeading}"
+                                       Margin="0,0,0,12"/>
 
-						<Button x:Name="PumpToggle"
-                                Click="TogglePump"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
+							<WrapPanel Margin="0,0,0,10">
+								<Label Content="Target (°C)"
+                                       Target="{Binding ElementName=HeaterTarget}"/>
 
-						<Label Content="Pump _speed (%)"
-                               Target="{Binding ElementName=PumpSpeed}"/>
+								<TextBox x:Name="HeaterTarget" Width="75"/>
 
-						<TextBox x:Name="PumpSpeed"
-                                 Width="55"/>
-
-						<Button x:Name="PumpApply"
-                                Content="Apply speed"
-                                Click="ApplyPumpSpeed"
-                                Margin="8,0"
-                                Style="{StaticResource AquaGuard.Button.Primary}"/>
-
-						<Button x:Name="FilterToggle"
-                                Click="ToggleFilter"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
-
-						<Button x:Name="AeratorToggle"
-                                Click="ToggleAerator"
-                                Margin="8,0"
-                                Style="{StaticResource AquaGuard.Button.Secondary}"/>
-
-						<Label Content="Aerator _output (%)"
-                               Target="{Binding ElementName=AeratorOutput}"/>
-
-						<TextBox x:Name="AeratorOutput"
-                                 Width="55"/>
-
-						<Button x:Name="AeratorApply"
-                                Content="Apply output"
-                                Click="ApplyAeratorOutput"
-                                Margin="8,0"
-                                Style="{StaticResource AquaGuard.Button.Primary}"/>
-
-					</WrapPanel>
-
-					<!-- SENSOR THRESHOLDS -->
-
-					<GroupBox Header="Sensor Threshold Configuration"
-                              Margin="0,8,0,16">
-
-						<StackPanel Margin="16">
-
-							<WrapPanel Margin="0,0,0,16">
-
-								<Label Content="Sensor:"/>
-
-								<ComboBox x:Name="ThresholdSensorSelection"
-                                          Width="180"
-                                          DisplayMemberPath="Name"
-                                          SelectionChanged="SelectThresholdSensor"/>
-
-							</WrapPanel>
-
-							<WrapPanel>
-
-								<Label Content="Warning Low"/>
-
-								<TextBox x:Name="WarningLowInput"
-                                         Width="55"/>
-
-								<Label Content="Normal Low"/>
-
-								<TextBox x:Name="NormalLowInput"
-                                         Width="55"/>
-
-								<Label Content="Normal High"/>
-
-								<TextBox x:Name="NormalHighInput"
-                                         Width="55"/>
-
-								<Label Content="Warning High"/>
-
-								<TextBox x:Name="WarningHighInput"
-                                         Width="55"/>
-
-								<Button x:Name="ApplyThresholdButton"
-                                        Content="Apply thresholds"
-                                        Click="ApplyThresholds"
-                                        IsEnabled="False"
+								<Button Content="Apply heater target"
+                                        Click="ApplyTarget"
                                         Margin="8,0"
                                         Style="{StaticResource AquaGuard.Button.Primary}"/>
 
+								<Button x:Name="FeederToggle"
+                                        Click="ToggleFeeder"
+                                        Style="{StaticResource AquaGuard.Button.Secondary}"/>
+
+								<Button x:Name="HistoryButton"
+                                        Content="View history"
+                                        Click="ShowHistory"
+                                        Margin="8,0"
+                                        Style="{StaticResource AquaGuard.Button.Secondary}"/>
 							</WrapPanel>
 
-							<TextBlock x:Name="ThresholdFeedback"
+							<WrapPanel Margin="0,0,0,20">
+								<Button x:Name="PumpToggle"
+                                        Click="TogglePump"
+                                        Style="{StaticResource AquaGuard.Button.Secondary}"/>
+
+								<Label Content="Pump speed (%)"
+                                       Target="{Binding ElementName=PumpSpeed}"/>
+
+								<TextBox x:Name="PumpSpeed" Width="55"/>
+
+								<Button x:Name="PumpApply"
+                                        Content="Apply speed"
+                                        Click="ApplyPumpSpeed"
+                                        Margin="8,0"
+                                        Style="{StaticResource AquaGuard.Button.Primary}"/>
+
+								<Button x:Name="FilterToggle"
+                                        Click="ToggleFilter"
+                                        Style="{StaticResource AquaGuard.Button.Secondary}"/>
+
+								<Button x:Name="AeratorToggle"
+                                        Click="ToggleAerator"
+                                        Margin="8,0"
+                                        Style="{StaticResource AquaGuard.Button.Secondary}"/>
+
+								<Label Content="Aerator output (%)"
+                                       Target="{Binding ElementName=AeratorOutput}"/>
+
+								<TextBox x:Name="AeratorOutput" Width="55"/>
+
+								<Button x:Name="AeratorApply"
+                                        Content="Apply output"
+                                        Click="ApplyAeratorOutput"
+                                        Margin="8,0"
+                                        Style="{StaticResource AquaGuard.Button.Primary}"/>
+							</WrapPanel>
+
+							<TextBlock Text="Sensor threshold configuration"
+                                       x:Name="ThresholdsSection"
+                                       Style="{StaticResource DashboardHeading}"
+                                       Margin="0,0,0,12"/>
+
+							<GroupBox Header="Selected sensor thresholds"
+                                      Margin="0,0,0,16">
+								<StackPanel Margin="12">
+									<WrapPanel Margin="0,0,0,12">
+										<Label Content="Sensor:"/>
+
+										<ComboBox x:Name="ThresholdSensorSelection"
+                                                  Width="180"
+                                                  DisplayMemberPath="Name"
+                                                  SelectionChanged="SelectThresholdSensor"/>
+									</WrapPanel>
+
+									<WrapPanel>
+										<Label Content="Warning Low"/>
+										<TextBox x:Name="WarningLowInput" Width="55"/>
+
+										<Label Content="Normal Low"/>
+										<TextBox x:Name="NormalLowInput" Width="55"/>
+
+										<Label Content="Normal High"/>
+										<TextBox x:Name="NormalHighInput" Width="55"/>
+
+										<Label Content="Warning High"/>
+										<TextBox x:Name="WarningHighInput" Width="55"/>
+
+										<Button x:Name="ApplyThresholdButton"
+                                                Content="Apply thresholds"
+                                                Click="ApplyThresholds"
+                                                IsEnabled="False"
+                                                Margin="10,0"
+                                                Style="{StaticResource AquaGuard.Button.Primary}"/>
+									</WrapPanel>
+
+									<TextBlock x:Name="ThresholdFeedback"
+                                               TextWrapping="Wrap"
+                                               Margin="0,12,0,0"/>
+								</StackPanel>
+							</GroupBox>
+
+							<TextBlock x:Name="CommandFeedback"
                                        TextWrapping="Wrap"
-                                       Margin="0,16,0,0"/>
-
+                                       Foreground="#526875"
+                                       AutomationProperties.LiveSetting="Polite"
+                                       Margin="0,0,0,8"/>
 						</StackPanel>
-
-					</GroupBox>
-
-					<!-- COMMAND FEEDBACK -->
-
-					<TextBlock x:Name="CommandFeedback"
-                               TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite"
-                               Margin="0,0,0,16"/>
+					</Expander>
 
 				</StackPanel>
-
 			</ScrollViewer>
-
 		</Grid>
-
 	</Grid>
-
 </Window>
