@@ -22,5 +22,11 @@
     "NormalLow": 21,
     "NormalHigh": 27,
     "WarningHigh": 30
+  },
+  "salinity": {
+    "WarningLow": 20,
+    "NormalLow": 25,
+    "NormalHigh": 30,
+    "WarningHigh": 40
   }
 }
