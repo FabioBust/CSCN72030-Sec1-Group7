@@ -17,16 +17,16 @@
     "NormalHigh": 9,
     "WarningHigh": 12
   },
-  "temperature": {
-    "WarningLow": 18,
-    "NormalLow": 21,
-    "NormalHigh": 27,
-    "WarningHigh": 30
-  },
   "salinity": {
     "WarningLow": 20,
     "NormalLow": 25,
     "NormalHigh": 30,
     "WarningHigh": 40
+  },
+  "temperature": {
+    "WarningLow": 18,
+    "NormalLow": 21,
+    "NormalHigh": 23,
+    "WarningHigh": 25
   }
 }

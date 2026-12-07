@@ -15,15 +15,13 @@
         UseLayoutRounding="True">
 
 	<Window.Resources>
-
 		<ResourceDictionary>
 
 			<ResourceDictionary.MergedDictionaries>
 				<ResourceDictionary Source="/AquaGuard;component/Themes/AquaGuard.xaml"/>
 			</ResourceDictionary.MergedDictionaries>
 
-			<local:HabitatNameDisplayConverter
-                x:Key="HabitatNameConverter"/>
+			<local:HabitatNameDisplayConverter x:Key="HabitatNameConverter"/>
 
 			<!-- SHARED PAGE STYLES -->
 
@@ -57,11 +55,9 @@
 				<Setter Property="Margin" Value="0,0,0,8"/>
 			</Style>
 
-			<!-- EQUIPMENT TILE STYLES -->
+			<!-- EQUIPMENT TILES -->
 
-			<Style x:Key="EquipmentTile"
-                   TargetType="Border">
-
+			<Style x:Key="EquipmentTile" TargetType="Border">
 				<Setter Property="Background" Value="White"/>
 				<Setter Property="BorderBrush"
                         Value="{DynamicResource AquaGuard.Brush.border}"/>
@@ -70,12 +66,9 @@
 				<Setter Property="Padding" Value="12"/>
 				<Setter Property="Margin" Value="0,0,10,8"/>
 				<Setter Property="MinHeight" Value="84"/>
-
 			</Style>
 
-			<Style x:Key="EquipmentIcon"
-                   TargetType="Path">
-
+			<Style x:Key="EquipmentIcon" TargetType="Path">
 				<Setter Property="Stroke"
                         Value="{DynamicResource AquaGuard.Brush.nav}"/>
 				<Setter Property="StrokeThickness" Value="1.8"/>
@@ -87,25 +80,18 @@
 				<Setter Property="Height" Value="32"/>
 				<Setter Property="Margin" Value="0,0,12,0"/>
 				<Setter Property="VerticalAlignment" Value="Center"/>
-
 			</Style>
 
-			<Style x:Key="EquipmentTileLabel"
-                   TargetType="TextBlock">
-
+			<Style x:Key="EquipmentTileLabel" TargetType="TextBlock">
 				<Setter Property="FontSize" Value="16"/>
 				<Setter Property="FontWeight" Value="SemiBold"/>
 				<Setter Property="Foreground"
                         Value="{DynamicResource AquaGuard.Brush.ink}"/>
 				<Setter Property="Margin" Value="0,0,0,6"/>
 				<Setter Property="TextWrapping" Value="Wrap"/>
-
 			</Style>
 
-			<!-- LIVE EQUIPMENT BADGES -->
-
-			<Style x:Key="EquipmentBadge"
-                   TargetType="Border">
+			<Style x:Key="EquipmentBadge" TargetType="Border">
 
 				<Setter Property="Background"
                         Value="{DynamicResource AquaGuard.Brush.disabled}"/>
@@ -115,42 +101,32 @@
 
 				<Style.Triggers>
 
-					<DataTrigger
-                        Binding="{Binding Child.Text,
-                            RelativeSource={RelativeSource Self}}"
-                        Value="On">
-
+					<DataTrigger Binding="{Binding Child.Text,
+                                 RelativeSource={RelativeSource Self}}"
+                                 Value="On">
 						<Setter Property="Background"
                                 Value="{DynamicResource AquaGuard.Brush.normalBg}"/>
-
 					</DataTrigger>
 
-					<DataTrigger
-                        Binding="{Binding Child.Text,
-                            RelativeSource={RelativeSource Self}}"
-                        Value="Enabled">
-
+					<DataTrigger Binding="{Binding Child.Text,
+                                 RelativeSource={RelativeSource Self}}"
+                                 Value="Enabled">
 						<Setter Property="Background"
                                 Value="{DynamicResource AquaGuard.Brush.normalBg}"/>
-
 					</DataTrigger>
 
-					<DataTrigger
-                        Binding="{Binding Child.Text,
-                            RelativeSource={RelativeSource Self}}"
-                        Value="No target">
-
+					<DataTrigger Binding="{Binding Child.Text,
+                                 RelativeSource={RelativeSource Self}}"
+                                 Value="No target">
 						<Setter Property="Background"
                                 Value="{DynamicResource AquaGuard.Brush.infoBg}"/>
-
 					</DataTrigger>
 
 				</Style.Triggers>
 
 			</Style>
 
-			<Style x:Key="EquipmentBadgeText"
-                   TargetType="TextBlock">
+			<Style x:Key="EquipmentBadgeText" TargetType="TextBlock">
 
 				<Setter Property="FontSize" Value="14"/>
 				<Setter Property="FontWeight" Value="SemiBold"/>
@@ -181,24 +157,20 @@
 
 			<!-- SENSOR LIST -->
 
-			<Style x:Key="SensorList"
-                   TargetType="ListView">
+			<Style x:Key="SensorList" TargetType="ListView">
 
 				<Setter Property="Background" Value="Transparent"/>
 				<Setter Property="BorderThickness" Value="0"/>
 				<Setter Property="Padding" Value="0"/>
-
 				<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
                         Value="Disabled"/>
 
 				<Setter Property="ItemsPanel">
 					<Setter.Value>
 						<ItemsPanelTemplate>
-
 							<UniformGrid
                                 Columns="{Binding MonitoringColumns,
-                                    RelativeSource={RelativeSource AncestorType=Window}}"/>
-
+                                RelativeSource={RelativeSource AncestorType=Window}}"/>
 						</ItemsPanelTemplate>
 					</Setter.Value>
 				</Setter>
@@ -206,7 +178,6 @@
 				<Setter Property="ItemContainerStyle">
 					<Setter.Value>
 						<Style TargetType="ListViewItem">
-
 							<Setter Property="HorizontalContentAlignment"
                                     Value="Stretch"/>
 							<Setter Property="VerticalContentAlignment"
@@ -214,7 +185,6 @@
 							<Setter Property="Padding" Value="0"/>
 							<Setter Property="Margin" Value="0,0,8,8"/>
 							<Setter Property="BorderThickness" Value="0"/>
-
 						</Style>
 					</Setter.Value>
 				</Setter>
@@ -231,8 +201,14 @@
 
 			<!-- ALARM LIST -->
 
-			<Style x:Key="AlarmList"
-                   TargetType="ListBox">
+			<Style x:Key="AlarmList" TargetType="ListBox">
+
+				<Style.Resources>
+
+					<Style TargetType="ScrollBar"
+                           BasedOn="{StaticResource AquaGuard.ScrollBar.Vertical}"/>
+
+				</Style.Resources>
 
 				<Setter Property="Background" Value="Transparent"/>
 				<Setter Property="BorderThickness" Value="0"/>
@@ -241,16 +217,62 @@
 				<Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
                         Value="Disabled"/>
 
+				<Setter Property="ScrollViewer.VerticalScrollBarVisibility"
+                        Value="Auto"/>
+
+				<Setter Property="ScrollViewer.CanContentScroll"
+                        Value="True"/>
+
 				<Setter Property="ItemContainerStyle">
+
 					<Setter.Value>
+
 						<Style TargetType="ListBoxItem">
 
 							<Setter Property="Padding" Value="0"/>
+							<Setter Property="Margin" Value="0,0,4,0"/>
 							<Setter Property="HorizontalContentAlignment"
                                     Value="Stretch"/>
 
+							<Setter Property="Template">
+								<Setter.Value>
+
+									<ControlTemplate TargetType="ListBoxItem">
+
+										<Border x:Name="ItemFrame"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1"
+                                                CornerRadius="8">
+
+											<ContentPresenter
+                                                HorizontalAlignment="Stretch"
+                                                VerticalAlignment="Center"/>
+
+										</Border>
+
+										<ControlTemplate.Triggers>
+
+											<Trigger Property="IsKeyboardFocusWithin"
+                                                     Value="True">
+
+												<Setter TargetName="ItemFrame"
+                                                        Property="BorderBrush"
+                                                        Value="{DynamicResource AquaGuard.Brush.focus}"/>
+
+											</Trigger>
+
+										</ControlTemplate.Triggers>
+
+									</ControlTemplate>
+
+								</Setter.Value>
+							</Setter>
+
 						</Style>
+
 					</Setter.Value>
+
 				</Setter>
 
 				<Setter Property="ItemTemplate">
@@ -264,7 +286,6 @@
 			</Style>
 
 		</ResourceDictionary>
-
 	</Window.Resources>
 
 	<Grid>
@@ -274,7 +295,7 @@
 			<ColumnDefinition Width="*"/>
 		</Grid.ColumnDefinitions>
 
-		<!-- FIXED SIDEBAR -->
+		<!-- SIDEBAR -->
 
 		<Border Grid.Column="0"
                 Background="{DynamicResource AquaGuard.Brush.nav}">
@@ -366,7 +387,7 @@
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
 
-			<!-- SIMPLIFIED HEADER -->
+			<!-- HEADER -->
 
 			<Border Background="White"
                     BorderBrush="{DynamicResource AquaGuard.Brush.border}"
@@ -402,16 +423,11 @@
                                   Style="{StaticResource AquaGuard.Input.ComboBox}">
 
 							<ComboBox.ItemTemplate>
-
 								<DataTemplate>
-
-									<TextBlock
-                                        Text="{Binding Name,
-                                            Converter={StaticResource HabitatNameConverter}}"
-                                        FontSize="16"/>
-
+									<TextBlock Text="{Binding Name,
+                                               Converter={StaticResource HabitatNameConverter}}"
+                                               FontSize="16"/>
 								</DataTemplate>
-
 							</ComboBox.ItemTemplate>
 
 						</ComboBox>
@@ -422,10 +438,9 @@
 
 			</Border>
 
-			<!-- PERSISTENT SYSTEM MESSAGES -->
+			<!-- SYSTEM MESSAGES -->
 
-			<StackPanel Grid.Row="1"
-                        Margin="24,0">
+			<StackPanel Grid.Row="1" Margin="24,0">
 
 				<StackPanel.Resources>
 
@@ -439,8 +454,7 @@
 
 						<Style.Triggers>
 							<Trigger Property="Text" Value="">
-								<Setter Property="Visibility"
-                                        Value="Collapsed"/>
+								<Setter Property="Visibility" Value="Collapsed"/>
 							</Trigger>
 						</Style.Triggers>
 
@@ -454,13 +468,11 @@
 
 			</StackPanel>
 
-			<!-- STAFF PAGES -->
-
 			<Grid Grid.Row="2">
 
-				<!-- ================================= -->
-				<!-- STAFF DASHBOARD                   -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- STAFF DASHBOARD                 -->
+				<!-- =============================== -->
 
 				<ScrollViewer x:Name="DashboardPage"
                               VerticalScrollBarVisibility="Auto"
@@ -475,21 +487,17 @@
                             Text="Your habitat at a glance. Review conditions, then act with confidence."
                             Style="{StaticResource PageSubtitle}"/>
 
-						<!-- ORDERED SENSOR CARDS -->
-
 						<ListView x:Name="SensorReadings"
                                   Style="{StaticResource SensorList}">
 
 							<ListView.ItemsPanel>
-
 								<ItemsPanelTemplate>
 
 									<UniformGrid
                                         Columns="{Binding SensorColumns,
-                                            RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                        RelativeSource={RelativeSource AncestorType=Window}}"/>
 
 								</ItemsPanelTemplate>
-
 							</ListView.ItemsPanel>
 
 						</ListView>
@@ -530,7 +538,7 @@
 
 															<DataTrigger
                                                                 Binding="{Binding ElementName=HabitatSelection,
-                                                                    Path=SelectedItem.HabitatId}"
+                                                                Path=SelectedItem.HabitatId}"
                                                                 Value="freshwater">
 
 																<Setter Property="Source"
@@ -540,7 +548,7 @@
 
 															<DataTrigger
                                                                 Binding="{Binding ElementName=HabitatSelection,
-                                                                    Path=SelectedItem}"
+                                                                Path=SelectedItem}"
                                                                 Value="{x:Null}">
 
 																<Setter Property="Visibility"
@@ -575,9 +583,9 @@
 
 									<TextBlock
                                         Text="{Binding ElementName=HabitatSelection,
-                                            Path=SelectedItem.Name,
-                                            Converter={StaticResource HabitatNameConverter},
-                                            FallbackValue=No habitat selected}"
+                                        Path=SelectedItem.Name,
+                                        Converter={StaticResource HabitatNameConverter},
+                                        FallbackValue=No habitat selected}"
                                         Style="{StaticResource AquaGuard.Text.section}"
                                         Margin="0,8,0,4"/>
 
@@ -588,11 +596,10 @@
                                                 Click="OpenHabitatClick"
                                                 Style="{StaticResource AquaGuard.Button.Secondary}"/>
 
-										<TextBlock
-                                            Text="Illustrative habitat preview"
-                                            Style="{StaticResource AquaGuard.Text.caption}"
-                                            VerticalAlignment="Center"
-                                            Margin="0,0,8,0"/>
+										<TextBlock Text="Illustrative habitat preview"
+                                                   Style="{StaticResource AquaGuard.Text.caption}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0"/>
 
 									</DockPanel>
 
@@ -600,7 +607,7 @@
 
 							</Border>
 
-							<!-- CONSOLIDATED ALARM PANEL -->
+							<!-- DYNAMIC ALARM PANEL -->
 
 							<Border Grid.Column="2"
                                     Style="{StaticResource PageCard}">
@@ -617,25 +624,145 @@
 										<StackPanel Orientation="Horizontal"
                                                     VerticalAlignment="Center">
 
-											<Path
-                                                Data="M 12,3 L 22,21 L 2,21 Z M 12,9 L 12,14 M 12,17 L 12,18"
-                                                Stroke="{DynamicResource AquaGuard.Brush.critical}"
-                                                StrokeThickness="2"
-                                                StrokeLineJoin="Round"
-                                                StrokeStartLineCap="Round"
-                                                StrokeEndLineCap="Round"
-                                                Width="25"
-                                                Height="25"
-                                                Stretch="Uniform"
-                                                Margin="0,0,10,0"
-                                                VerticalAlignment="Center"/>
+											<!-- DYNAMIC SEVERITY ICON -->
 
-											<TextBlock
-                                                Text="Needs your attention"
-                                                FontSize="22"
-                                                FontWeight="SemiBold"
-                                                Foreground="{DynamicResource AquaGuard.Brush.ink}"
-                                                VerticalAlignment="Center"/>
+											<Path Width="25"
+                                                  Height="25"
+                                                  Stretch="Uniform"
+                                                  StrokeThickness="2"
+                                                  StrokeLineJoin="Round"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Margin="0,0,10,0"
+                                                  VerticalAlignment="Center">
+
+												<Path.Style>
+
+													<Style TargetType="Path">
+
+														<!-- Default: attention required -->
+
+														<Setter Property="Data"
+                                                                Value="M 12,3 L 22,21 L 2,21 Z M 12,9 L 12,14 M 12,17 L 12,18"/>
+
+														<Setter Property="Stroke"
+                                                                Value="{DynamicResource AquaGuard.Brush.warning}"/>
+
+														<Style.Triggers>
+
+															<!-- Active alarms -->
+
+															<DataTrigger
+                                                                Binding="{Binding ElementName=ActiveAlarms,
+                                                                Path=HasItems}"
+                                                                Value="True">
+
+																<Setter Property="Stroke"
+                                                                        Value="{DynamicResource AquaGuard.Brush.critical}"/>
+
+															</DataTrigger>
+
+															<!-- Warnings without critical alarms -->
+
+															<MultiDataTrigger>
+
+																<MultiDataTrigger.Conditions>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=ActiveAlarms,
+                                                                        Path=HasItems}"
+                                                                        Value="True"/>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=CriticalCount,
+                                                                        Path=Text}"
+                                                                        Value="0"/>
+
+																</MultiDataTrigger.Conditions>
+
+																<Setter Property="Stroke"
+                                                                        Value="{DynamicResource AquaGuard.Brush.warning}"/>
+
+															</MultiDataTrigger>
+
+															<!-- Valid readings with no alarms -->
+
+															<MultiDataTrigger>
+
+																<MultiDataTrigger.Conditions>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=ActiveAlarms,
+                                                                        Path=HasItems}"
+                                                                        Value="False"/>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=DashboardAlarmNotice,
+                                                                        Path=Text}"
+                                                                        Value="No active environmental alarms."/>
+
+																</MultiDataTrigger.Conditions>
+
+																<Setter Property="Stroke"
+                                                                        Value="{DynamicResource AquaGuard.Brush.normal}"/>
+
+																<Setter Property="Data"
+                                                                        Value="M 22,12 A 10,10 0 1 1 2,12 A 10,10 0 1 1 22,12 M 7,12 L 10.5,15.5 L 17,9"/>
+
+															</MultiDataTrigger>
+
+														</Style.Triggers>
+
+													</Style>
+
+												</Path.Style>
+
+											</Path>
+
+											<!-- DYNAMIC HEADING -->
+
+											<TextBlock FontSize="22"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.ink}"
+                                                       VerticalAlignment="Center">
+
+												<TextBlock.Style>
+
+													<Style TargetType="TextBlock">
+
+														<Setter Property="Text"
+                                                                Value="Needs your attention"/>
+
+														<Style.Triggers>
+
+															<MultiDataTrigger>
+
+																<MultiDataTrigger.Conditions>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=ActiveAlarms,
+                                                                        Path=HasItems}"
+                                                                        Value="False"/>
+
+																	<Condition
+                                                                        Binding="{Binding ElementName=DashboardAlarmNotice,
+                                                                        Path=Text}"
+                                                                        Value="No active environmental alarms."/>
+
+																</MultiDataTrigger.Conditions>
+
+																<Setter Property="Text"
+                                                                        Value="No active alarms"/>
+
+															</MultiDataTrigger>
+
+														</Style.Triggers>
+
+													</Style>
+
+												</TextBlock.Style>
+
+											</TextBlock>
 
 										</StackPanel>
 
@@ -650,7 +777,7 @@
                                                Margin="0,0,0,8"/>
 
 									<ListBox x:Name="ActiveAlarms"
-                                             MaxHeight="140"
+                                             MaxHeight="144"
                                              Style="{StaticResource AlarmList}"/>
 
 								</StackPanel>
@@ -659,7 +786,7 @@
 
 						</Grid>
 
-						<!-- LIVE EQUIPMENT STATUS -->
+						<!-- EQUIPMENT STATUS -->
 
 						<Border Style="{StaticResource PageCard}">
 
@@ -693,7 +820,7 @@
 
 								<UniformGrid
                                     Columns="{Binding SensorColumns,
-                                        RelativeSource={RelativeSource AncestorType=Window}}">
+                                    RelativeSource={RelativeSource AncestorType=Window}}">
 
 									<!-- PUMP -->
 
@@ -846,9 +973,9 @@
 
 				</ScrollViewer>
 
-				<!-- ================================= -->
-				<!-- HABITAT MONITORING                -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- HABITAT MONITORING              -->
+				<!-- =============================== -->
 
 				<ScrollViewer x:Name="HabitatPage"
                               Visibility="Collapsed"
@@ -866,7 +993,7 @@
 
 						<ListView
                             ItemsSource="{Binding ElementName=SensorReadings,
-                                Path=ItemsSource}"
+                            Path=ItemsSource}"
                             Style="{StaticResource SensorList}"/>
 
 						<Border x:Name="MissingDataNotice"
@@ -944,17 +1071,20 @@
 
 																		<Style.Triggers>
 
-																			<DataTrigger Binding="{Binding Status}" Value="Normal">
+																			<DataTrigger Binding="{Binding Status}"
+                                                                                         Value="Normal">
 																				<Setter Property="Foreground"
                                                                                         Value="{DynamicResource AquaGuard.Brush.normal}"/>
 																			</DataTrigger>
 
-																			<DataTrigger Binding="{Binding Status}" Value="Warning">
+																			<DataTrigger Binding="{Binding Status}"
+                                                                                         Value="Warning">
 																				<Setter Property="Foreground"
                                                                                         Value="{DynamicResource AquaGuard.Brush.warning}"/>
 																			</DataTrigger>
 
-																			<DataTrigger Binding="{Binding Status}" Value="Critical">
+																			<DataTrigger Binding="{Binding Status}"
+                                                                                         Value="Critical">
 																				<Setter Property="Foreground"
                                                                                         Value="{DynamicResource AquaGuard.Brush.critical}"/>
 																			</DataTrigger>
@@ -1045,9 +1175,9 @@
 
 				</ScrollViewer>
 
-				<!-- ================================= -->
-				<!-- EQUIPMENT CONTROLS                -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- EQUIPMENT CONTROLS              -->
+				<!-- =============================== -->
 
 				<ScrollViewer x:Name="EquipmentPage"
                               Visibility="Collapsed"
@@ -1063,11 +1193,9 @@
                             Text="Manage life-support equipment for the selected habitat."
                             Style="{StaticResource PageSubtitle}"/>
 
-						<!-- FIRST ROW -->
-
 						<UniformGrid
                             Columns="{Binding EquipmentColumns,
-                                RelativeSource={RelativeSource AncestorType=Window}}">
+                            RelativeSource={RelativeSource AncestorType=Window}}">
 
 							<Border Style="{StaticResource PageCard}"
                                     Margin="0,0,12,16">
@@ -1182,8 +1310,6 @@
 
 						</UniformGrid>
 
-						<!-- SECOND ROW -->
-
 						<UniformGrid Columns="2">
 
 							<Border Style="{StaticResource PageCard}"
@@ -1270,9 +1396,9 @@
 
 				</ScrollViewer>
 
-				<!-- ================================= -->
-				<!-- ENVIRONMENTAL ALARMS              -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- ENVIRONMENTAL ALARMS            -->
+				<!-- =============================== -->
 
 				<ScrollViewer x:Name="AlarmsPage"
                               Visibility="Collapsed"
@@ -1387,19 +1513,19 @@
 
 								<TextBlock
                                     Text="{Binding ElementName=DashboardAlarmSummaryCounts,
-                                        Path=Text}"
+                                    Path=Text}"
                                     Style="{StaticResource AquaGuard.Text.body}"
                                     Margin="0,0,0,8"/>
 
 								<TextBlock
                                     Text="{Binding ElementName=DashboardAlarmNotice,
-                                        Path=Text}"
+                                    Path=Text}"
                                     Style="{StaticResource AquaGuard.Text.caption}"
                                     Margin="0,0,0,12"/>
 
 								<ListBox
                                     ItemsSource="{Binding ElementName=ActiveAlarms,
-                                        Path=ItemsSource}"
+                                    Path=ItemsSource}"
                                     Style="{StaticResource AlarmList}"
                                     MaxHeight="420"/>
 
@@ -1432,9 +1558,9 @@
 
 				</ScrollViewer>
 
-				<!-- ================================= -->
-				<!-- SENSOR THRESHOLDS                 -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- SENSOR THRESHOLDS               -->
+				<!-- =============================== -->
 
 				<ScrollViewer x:Name="ThresholdsPage"
                               Visibility="Collapsed"
@@ -1632,9 +1758,9 @@
 
 				</ScrollViewer>
 
-				<!-- ================================= -->
-				<!-- HISTORY AND EVENTS                -->
-				<!-- ================================= -->
+				<!-- =============================== -->
+				<!-- HISTORY AND EVENTS              -->
+				<!-- =============================== -->
 
 				<Grid x:Name="HistoryPage"
                       Visibility="Collapsed"
