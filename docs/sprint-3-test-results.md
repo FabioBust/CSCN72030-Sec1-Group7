@@ -27,6 +27,8 @@ Ran the Release app at `be86cf4` on Windows with synthetic `reef` and `kelp` hab
 
 The live Visitor screen showed no camera display for either habitat. Source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` confirmed there is no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
 
+On December 7, the camera workflow was present on `master` at `aec06a5` after PR #35. A new WPF integration test verified that switching between reef and kelp loads the selected habitat's PNG snapshot, and that switching to a habitat without a snapshot clears the previous image and displays an unavailable message. All 294 Release tests passed with the new test. The earlier blocker is resolved for the simulated snapshot workflow when both habitats have a `camera.png` fixture. The UXR04 participant timing run is still pending.
+
 ### Staff desktop smoke test
 
 Ran the Release app at `4a7b798` with synthetic habitats and an isolated SQLite database. The fixture Staff code opened the dashboard (S01). Kelp displayed 17.5 °C. Switching to reef replaced those readings with reef temperature and oxygen at 7.2 mg/L (S02). Applying reef pump speed 40% produced the named confirmation. Submitting 101% identified the rejected input and showed the allowed range of 0–100 (S03, pump speed and feedback).
@@ -46,7 +48,7 @@ Closed the desktop test process after the simulated feeding and restarted the sa
 | Equipment setting | Heater target 22.5 °C | 05:36:12 |
 | Feeding | Food dispenser event | 05:36:43 |
 
-The restart check verified records in SQLite. The timed participant usability checks and the Visitor camera scenario remain outstanding.
+The restart check verified records in SQLite. The timed participant usability checks remain outstanding.
 
 ## Reproduce the Release run
 
