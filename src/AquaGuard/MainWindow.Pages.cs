@@ -1,9 +1,11 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using AquaGuard.Core;
 using AquaGuard.Devices.Equipment;
 using Microsoft.Data.Sqlite;
@@ -56,7 +58,6 @@ public partial class MainWindow
     private void InitializePages()
     {
         SizeChanged += (_, _) => UpdateResponsiveLayout();
-
         Loaded += (_, _) => UpdateResponsiveLayout();
 
         ShowStaffPage(0);
@@ -66,19 +67,13 @@ public partial class MainWindow
     {
         double width = ActualWidth;
 
-        SensorColumns = width >= 1280
-            ? 5
-            : 3;
+        SensorColumns = width >= 1280 ? 5 : 3;
 
         MonitoringColumns = width >= 1450
             ? 5
-            : width >= 1100
-                ? 3
-                : 2;
+            : width >= 1100 ? 3 : 2;
 
-        EquipmentColumns = width >= 1350
-            ? 3
-            : 2;
+        EquipmentColumns = width >= 1350 ? 3 : 2;
     }
 
     // PAGE NAVIGATION
@@ -121,8 +116,7 @@ public partial class MainWindow
                 : null;
         }
 
-        Breadcrumb.Text =
-            $"AQUAGUARD / STAFF / {pageIndex + 2:00}";
+        Breadcrumb.Text = "AquaGuard / Staff";
 
         if (pages[pageIndex] is ScrollViewer scrollViewer)
             scrollViewer.ScrollToTop();
@@ -133,7 +127,7 @@ public partial class MainWindow
             ResetHistory();
     }
 
-    // SENSOR PRESENTATION
+    // DISPLAY NAMES
 
     internal static string FormatSensorName(string name)
     {
@@ -147,6 +141,44 @@ public partial class MainWindow
             _ => name
         };
     }
+
+    internal static string FormatHabitatName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "No habitat selected";
+
+        return CultureInfo.CurrentCulture.TextInfo
+            .ToTitleCase(name.Trim());
+    }
+
+    private static int GetSensorOrder(string deviceId)
+    {
+        return deviceId.Trim().ToLowerInvariant() switch
+        {
+            "temperature" => 0,
+            "ph" => 1,
+            "oxygen" => 2,
+            "salinity" => 3,
+            "flow" => 4,
+            _ => 99
+        };
+    }
+
+    private List<SensorDisplay>
+        GetOrderedReadingsForSelectedHabitat()
+    {
+        return latestReadings
+            .Where(reading =>
+                reading.HabitatId == SelectedHabitat?.HabitatId)
+            .OrderBy(reading =>
+                GetSensorOrder(reading.DeviceId))
+            .ThenBy(reading =>
+                FormatSensorName(
+                    reading.SensorName ?? reading.DeviceId))
+            .ToList();
+    }
+
+    // READING FRESHNESS
 
     private readonly Dictionary<
         (string HabitatId, string DeviceId),
@@ -223,14 +255,13 @@ public partial class MainWindow
         string Status,
         string Time);
 
-    // LIVE PAGE SUMMARIES
+    // DASHBOARD AND MONITORING SUMMARIES
 
     private void UpdatePageSummaries()
     {
-        if (EquipmentSummary is null ||
-            ReadingFreshness is null ||
-            ActiveAlarms is null ||
+        if (DashboardAlarmSummaryCounts is null ||
             DashboardAlarmNotice is null ||
+            ReadingFreshness is null ||
             CriticalCount is null ||
             WarningCount is null ||
             NoDataCount is null ||
@@ -240,10 +271,8 @@ public partial class MainWindow
             return;
         }
 
-        var readings = latestReadings
-            .Where(reading =>
-                reading.HabitatId == SelectedHabitat?.HabitatId)
-            .ToList();
+        var readings =
+            GetOrderedReadingsForSelectedHabitat();
 
         var alarms = hub.ActiveAlerts
             .Where(alarm =>
@@ -269,48 +298,52 @@ public partial class MainWindow
         WarningCount.Text = warning.ToString();
         NoDataCount.Text = noData.ToString();
 
-        AlarmSummary.Text =
-            $"{critical} critical · {warning} warning";
+        DashboardAlarmSummaryCounts.Text =
+            $"{critical} critical · {warning} warning · "
+            + $"{alarms.Count} active";
+
+        var notices = new List<string>();
 
         if (SelectedHabitat is null)
         {
-            DashboardAlarmNotice.Text =
-                "No habitat configured.";
+            notices.Add("No habitat configured.");
         }
         else if (readings.Count == 0)
         {
-            DashboardAlarmNotice.Text =
-                "Sensor readings are not yet available.";
+            notices.Add("Sensor readings are not yet available.");
         }
         else
         {
-            DashboardAlarmNotice.Text = alarms.Count == 0
-                ? "No active environmental alarms recorded."
-                : $"{alarms.Count} active conditions.";
+            if (alarms.Count == 0)
+                notices.Add("No active environmental alarms.");
 
             if (noData > 0)
-            {
-                DashboardAlarmNotice.Text +=
-                    $" {noData} unavailable reading(s).";
-            }
+                notices.Add(
+                    $"{noData} unavailable reading(s).");
 
             if (unconfigured > 0)
-            {
-                DashboardAlarmNotice.Text +=
-                    $" {unconfigured} reading(s) without classification.";
-            }
+                notices.Add(
+                    $"{unconfigured} reading(s) without classification.");
         }
+
+        DashboardAlarmNotice.Text =
+            string.Join(" ", notices);
+
+        DashboardAlarmNotice.Visibility =
+            notices.Count == 0
+                ? Visibility.Collapsed
+                : Visibility.Visible;
 
         MissingDataNotice.Visibility =
             noData > 0 || unconfigured > 0
                 ? Visibility.Visible
                 : Visibility.Collapsed;
 
-        var notices = new List<string>();
+        var monitoringNotices = new List<string>();
 
         if (noData > 0)
         {
-            notices.Add(
+            monitoringNotices.Add(
                 $"{noData} sensor reading(s) unavailable. "
                 + "Existing alarms are retained until valid "
                 + "readings can be evaluated.");
@@ -318,13 +351,13 @@ public partial class MainWindow
 
         if (unconfigured > 0)
         {
-            notices.Add(
+            monitoringNotices.Add(
                 $"{unconfigured} sensor reading(s) have no "
                 + "configured classification. Review thresholds.");
         }
 
         MissingDataText.Text =
-            string.Join(" ", notices);
+            string.Join(" ", monitoringNotices);
 
         ReadingFreshness.ItemsSource = readings
             .Select(reading =>
@@ -342,27 +375,27 @@ public partial class MainWindow
         UpdateEquipmentPresentation();
     }
 
-    // EQUIPMENT PRESENTATION
+    // LIVE EQUIPMENT STATUS
 
     private void UpdateEquipmentPresentation()
     {
-        if (EquipmentSummary is null ||
-            PumpCurrent is null ||
+        if (PumpCurrent is null ||
             AeratorCurrent is null ||
             HeaterCurrent is null ||
             FilterCurrent is null ||
             FeederCurrent is null ||
-            HeaterApply is null)
+            HeaterApply is null ||
+            PumpStatusText is null ||
+            AeratorStatusText is null ||
+            FilterStatusText is null ||
+            HeaterStatusText is null ||
+            FeederStatusText is null ||
+            EquipmentOverviewText is null)
         {
             return;
         }
 
         var equipment = SelectedHabitat?.Equipment;
-
-        int connected = equipment?.Count ?? 0;
-
-        EquipmentSummary.Text =
-            $"{connected} connected";
 
         var pump = equipment?
             .OfType<CirculationPump>()
@@ -384,6 +417,14 @@ public partial class MainWindow
             .OfType<FoodDispenser>()
             .SingleOrDefault();
 
+        decimal? heaterTarget =
+            heater?.TargetTemperature;
+
+        EquipmentOverviewText.Text =
+            SelectedHabitat is null
+                ? "No habitat selected."
+                : "Device overview for the selected habitat.";
+
         PumpCurrent.Text = pump is null
             ? "Unavailable — device not configured"
             : $"{(pump.IsOn ? "On" : "Off")}"
@@ -396,8 +437,8 @@ public partial class MainWindow
 
         HeaterCurrent.Text = heater is null
             ? "Unavailable — device not configured"
-            : heater.TargetTemperature is decimal target
-                ? $"Current target: {target:F1} °C"
+            : heaterTarget.HasValue
+                ? $"Current target: {heaterTarget.Value:F1} °C"
                 : "No target configured";
 
         FilterCurrent.Text = filter is null
@@ -408,6 +449,28 @@ public partial class MainWindow
             ? "Unavailable — device not configured"
             : $"Current state: "
               + $"{(feeder.IsEnabled ? "Enabled" : "Disabled")}";
+
+        PumpStatusText.Text = pump is null
+            ? "Unavailable"
+            : pump.IsOn ? "On" : "Off";
+
+        AeratorStatusText.Text = aerator is null
+            ? "Unavailable"
+            : aerator.IsOn ? "On" : "Off";
+
+        FilterStatusText.Text = filter is null
+            ? "Unavailable"
+            : filter.IsOn ? "On" : "Off";
+
+        HeaterStatusText.Text = heater is null
+            ? "Unavailable"
+            : heaterTarget.HasValue
+                ? $"{heaterTarget.Value:F1} °C"
+                : "No target";
+
+        FeederStatusText.Text = feeder is null
+            ? "Unavailable"
+            : feeder.IsEnabled ? "Enabled" : "Disabled";
 
         HeaterApply.IsEnabled = heater is not null;
     }
@@ -442,7 +505,7 @@ public partial class MainWindow
         }
     }
 
-    // EMBEDDED HISTORY
+    // HISTORY
 
     private const int HistoryPageSize = 100;
 
@@ -550,5 +613,30 @@ public partial class MainWindow
     {
         LoadHistoryPage(
             historyOffset + HistoryPageSize);
+    }
+}
+
+// DISPLAY CONVERTER
+// Changes the displayed habitat name without changing
+// the actual habitat object or its identifier.
+
+public sealed class HabitatNameDisplayConverter : IValueConverter
+{
+    public object Convert(
+        object value,
+        Type targetType,
+        object parameter,
+        CultureInfo culture)
+    {
+        return MainWindow.FormatHabitatName(value as string);
+    }
+
+    public object ConvertBack(
+        object value,
+        Type targetType,
+        object parameter,
+        CultureInfo culture)
+    {
+        return Binding.DoNothing;
     }
 }

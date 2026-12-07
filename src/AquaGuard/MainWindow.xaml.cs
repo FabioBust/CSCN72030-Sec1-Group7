@@ -38,8 +38,8 @@ public partial class MainWindow : Window
         authentication.RequireStaff();
 
         this.hub = hub;
-        this.returnToLogin = returnToLogin;
         this.logger = logger;
+        this.returnToLogin = returnToLogin;
 
         InitializeComponent();
 
@@ -71,9 +71,7 @@ public partial class MainWindow : Window
     private Habitat? SelectedHabitat =>
         HabitatSelection.SelectedItem as Habitat;
 
-    // ==========================================
     // SENSOR MONITORING
-    // ==========================================
 
     private void ShowReadings()
     {
@@ -102,12 +100,10 @@ public partial class MainWindow : Window
 
     private void ShowSelectedReadings()
     {
-        SensorReadings.ItemsSource = latestReadings
-            .Where(reading =>
-                reading.HabitatId == SelectedHabitat?.HabitatId)
-            .ToList();
+        SensorReadings.ItemsSource =
+            GetOrderedReadingsForSelectedHabitat();
 
-        var alarms = hub.ActiveAlerts
+        ActiveAlarms.ItemsSource = hub.ActiveAlerts
             .Where(alert =>
                 alert.HabitatId == SelectedHabitat?.HabitatId)
             .OrderByDescending(alert =>
@@ -115,14 +111,10 @@ public partial class MainWindow : Window
             .ThenByDescending(alert => alert.Timestamp)
             .ToList();
 
-        ActiveAlarms.ItemsSource = alarms;
-
         UpdatePageSummaries();
     }
 
-    // ==========================================
     // HABITAT SELECTION
-    // ==========================================
 
     private void SelectHabitat(
         object sender,
@@ -130,8 +122,9 @@ public partial class MainWindow : Window
     {
         if (SensorReadings is null ||
             ActiveAlarms is null ||
-            HistoryButton is null ||
-            ThresholdSensorSelection is null)
+            ThresholdSensorSelection is null ||
+            HeaterTarget is null ||
+            CommandFeedback is null)
         {
             return;
         }
@@ -148,9 +141,6 @@ public partial class MainWindow : Window
     private void UpdateSelection()
     {
         ShowSelectedReadings();
-
-        HistoryButton.IsEnabled =
-            SelectedHabitat is not null;
 
         var heater = SelectedHabitat?.Equipment
             .OfType<HeaterChiller>()
@@ -228,9 +218,7 @@ public partial class MainWindow : Window
         UpdateEquipmentPresentation();
     }
 
-    // ==========================================
-    // STAFF PAGE NAVIGATION
-    // ==========================================
+    // STAFF NAVIGATION
 
     private void NavigateDashboard(
         object sender,
@@ -274,9 +262,7 @@ public partial class MainWindow : Window
         ShowStaffPage(5);
     }
 
-    // ==========================================
     // HEATER CONTROL
-    // ==========================================
 
     private void ApplyTarget(
         object sender,
@@ -344,9 +330,7 @@ public partial class MainWindow : Window
             "Enter 15.0–32.0 °C in 0.5 °C increments.";
     }
 
-    // ==========================================
     // FOOD DISPENSER
-    // ==========================================
 
     private void ToggleFeeder(
         object sender,
@@ -381,9 +365,7 @@ public partial class MainWindow : Window
         UpdateEquipmentPresentation();
     }
 
-    // ==========================================
     // MODE SELECTION
-    // ==========================================
 
     private void BackToLogin(
         object sender,
@@ -396,9 +378,7 @@ public partial class MainWindow : Window
         Close();
     }
 
-    // ==========================================
     // CIRCULATION PUMP
-    // ==========================================
 
     private void TogglePump(
         object sender,
@@ -462,9 +442,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==========================================
     // FILTER
-    // ==========================================
 
     private void ToggleFilter(
         object sender,
@@ -498,9 +476,7 @@ public partial class MainWindow : Window
         UpdateEquipmentPresentation();
     }
 
-    // ==========================================
     // AERATOR
-    // ==========================================
 
     private void ToggleAerator(
         object sender,
@@ -564,9 +540,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==========================================
     // EQUIPMENT PERCENTAGES
-    // ==========================================
 
     private bool ApplyPercentage(
         IDevice? device,
@@ -574,9 +548,7 @@ public partial class MainWindow : Window
         string input)
     {
         if (device is null)
-        {
             return false;
-        }
 
         if (!int.TryParse(
                 input,
@@ -608,9 +580,7 @@ public partial class MainWindow : Window
         return true;
     }
 
-    // ==========================================
     // SQLITE EQUIPMENT LOGGING
-    // ==========================================
 
     private bool TryApplyLoggedChange(
         string deviceName,
@@ -631,16 +601,12 @@ public partial class MainWindow : Window
         }
     }
 
-    // ==========================================
-    // SENSOR THRESHOLD CONFIGURATION
-    // ==========================================
+    // SENSOR THRESHOLDS
 
     private void UpdateThresholdSensors()
     {
         if (ThresholdSensorSelection is null)
-        {
             return;
-        }
 
         ThresholdSensorSelection.ItemsSource =
             SelectedHabitat?.Sensors;
