@@ -9,7 +9,7 @@ public sealed class FoodDispenser(
     private readonly TimeProvider timeProvider = clock ?? TimeProvider.System;
     private readonly Queue<DateTimeOffset> feedings = new();
     private readonly object gate = new();
-    private bool enabled;
+    private bool enabled = true;
     private DateTimeOffset? lastFeeding;
     private bool historyLoaded;
 

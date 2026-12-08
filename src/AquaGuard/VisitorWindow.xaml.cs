@@ -1,9 +1,11 @@
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AquaGuard.Core;
@@ -26,6 +28,36 @@ public partial class VisitorWindow : Window
         Interval = TimeSpan.FromSeconds(1)
     };
 
+    private readonly DispatcherTimer animationTimer = new();
+
+    private readonly Dictionary<string, DateTimeOffset> recentFeedings =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly TimeSpan FeedingCooldown =
+        TimeSpan.FromSeconds(8);
+
+    private GifBitmapDecoder? gifDecoder;
+
+    private int currentFrameIndex;
+
+    private int canvasWidth;
+
+    private int canvasHeight;
+
+    private byte[]? canvasPixels;
+
+    private byte[]? previousCanvasPixels;
+
+    private WriteableBitmap? animationBitmap;
+
+    private GifFrameInfo? previousFrame;
+
+    private string? activeCameraHabitat;
+
+    private string? cameraLoadError;
+
+    private bool initialized;
+
     internal VisitorWindow(
         Hub hub,
         Action returnToLogin)
@@ -42,23 +74,31 @@ public partial class VisitorWindow : Window
         HabitatSelection.SelectedIndex =
             hub.Habitats.Count == 0 ? -1 : 0;
 
-        UpdateEligibility();
-
-        ShowExplorerPage();
+        animationTimer.Tick += AnimateCamera;
 
         refresh.Tick += (_, _) =>
         {
             if (CameraPage.Visibility != Visibility.Visible)
                 return;
 
-            UpdateEligibility(updateMessage: false);
+            UpdateEligibility();
 
-            UpdateCamera();
+            if (gifDecoder is null)
+                UpdateFallbackCamera();
         };
 
         Loaded += (_, _) => refresh.Start();
 
-        Closed += (_, _) => refresh.Stop();
+        Closed += (_, _) =>
+        {
+            refresh.Stop();
+
+            StopCameraAnimation();
+        };
+
+        initialized = true;
+
+        ShowExplorerPage();
     }
 
     // HABITAT EXPLORER
@@ -149,15 +189,12 @@ public partial class VisitorWindow : Window
                 break;
         }
 
-        BitmapImage? previewImage = LoadPreviewImage(
-            previewPath);
-
         return new VisitorHabitatCard(
             habitat,
             name,
             ecosystem,
             description,
-            previewImage);
+            LoadPreviewImage(previewPath));
     }
 
     // HABITAT PREVIEW IMAGES
@@ -198,6 +235,34 @@ public partial class VisitorWindow : Window
         }
     }
 
+    private static string? GetPreviewPath(string habitatId)
+    {
+        return habitatId.ToLowerInvariant() switch
+        {
+            "reef" =>
+                "/AquaGuard;component/Assets/ReefPreview.png",
+
+            "freshwater" =>
+                "/AquaGuard;component/Assets/FreshWaterPreview.png",
+
+            _ => null
+        };
+    }
+
+    private static string? GetCameraPath(string habitatId)
+    {
+        return habitatId.ToLowerInvariant() switch
+        {
+            "reef" =>
+                "Assets/ReefCameraView.gif",
+
+            "freshwater" =>
+                "Assets/FreshwaterCameraView.gif",
+
+            _ => null
+        };
+    }
+
     // VISITOR NAVIGATION
 
     private void OpenExplorer(
@@ -231,6 +296,8 @@ public partial class VisitorWindow : Window
 
     private void ShowExplorerPage()
     {
+        StopCameraAnimation();
+
         ExplorerPage.Visibility = Visibility.Visible;
 
         CameraPage.Visibility = Visibility.Collapsed;
@@ -277,33 +344,504 @@ public partial class VisitorWindow : Window
         object sender,
         RoutedEventArgs e)
     {
-        if (CameraImage is null ||
-            CameraStatus is null ||
-            FeedButton is null ||
-            FeedingStatus is null)
-        {
+        if (!initialized)
             return;
-        }
+
+        if (CameraPage.Visibility != Visibility.Visible)
+            return;
 
         UpdateCamera();
 
         UpdateEligibility();
     }
 
-    // SIMULATED CAMERA
+    // CAMERA SELECTION
 
     private void UpdateCamera()
     {
-        CameraImage.Source = null;
-
-        CameraStatus.Text =
-            "Camera unavailable for the selected habitat.";
-
-        if (HabitatSelection.SelectedItem
-            is not Habitat habitat)
+        if (HabitatSelection.SelectedItem is not Habitat habitat)
         {
+            StopCameraAnimation();
+
+            CameraHabitatTitle.Text = "Habitat";
+
+            CameraOverlayName.Text = "Habitat camera";
+
             CameraStatus.Text =
                 "Select a habitat to view its camera.";
+
+            CameraStatus.Visibility = Visibility.Visible;
+
+            return;
+        }
+
+        string name = MainWindow.FormatHabitatName(
+            habitat.Name);
+
+        CameraHabitatTitle.Text = $"{name} habitat";
+
+        CameraOverlayName.Text = $"{name} camera";
+
+        if (activeCameraHabitat == habitat.HabitatId &&
+            gifDecoder is not null)
+        {
+            return;
+        }
+
+        StopCameraAnimation();
+
+        activeCameraHabitat = habitat.HabitatId;
+
+        string? cameraPath = GetCameraPath(
+            habitat.HabitatId);
+
+        if (cameraPath is not null &&
+            StartCameraAnimation(cameraPath))
+        {
+            return;
+        }
+
+        UpdateFallbackCamera();
+    }
+
+    // GIF ANIMATION
+
+    private bool StartCameraAnimation(string assetPath)
+    {
+        try
+        {
+            var uri = new Uri(
+                $"pack://application:,,,/AquaGuard;component/{assetPath}",
+                UriKind.Absolute);
+
+            var resource = Application.GetResourceStream(uri);
+
+            if (resource is null)
+                return false;
+
+            using (var stream = resource.Stream)
+            {
+                gifDecoder = new GifBitmapDecoder(
+                    stream,
+                    BitmapCreateOptions.PreservePixelFormat,
+                    BitmapCacheOption.OnLoad);
+            }
+
+            if (gifDecoder.Frames.Count == 0)
+            {
+                gifDecoder = null;
+
+                return false;
+            }
+
+            BitmapFrame firstFrame = gifDecoder.Frames[0];
+
+            BitmapMetadata? metadata =
+                gifDecoder.Metadata as BitmapMetadata;
+
+            canvasWidth = ReadGifMetadata(
+                metadata,
+                "/logscrdesc/Width",
+                firstFrame.PixelWidth);
+
+            canvasHeight = ReadGifMetadata(
+                metadata,
+                "/logscrdesc/Height",
+                firstFrame.PixelHeight);
+
+            if (canvasWidth <= 0 ||
+                canvasHeight <= 0 ||
+                canvasWidth > 4096 ||
+                canvasHeight > 4096)
+            {
+                StopCameraAnimation();
+
+                return false;
+            }
+
+            canvasPixels = new byte[
+                checked(canvasWidth * canvasHeight * 4)];
+
+            animationBitmap = new WriteableBitmap(
+                canvasWidth,
+                canvasHeight,
+                96,
+                96,
+                PixelFormats.Pbgra32,
+                null);
+
+            currentFrameIndex = 0;
+
+            previousFrame = null;
+
+            previousCanvasPixels = null;
+
+            CameraImage.Source = animationBitmap;
+
+            CameraStatus.Visibility = Visibility.Collapsed;
+
+            RenderGifFrame(0);
+
+            if (gifDecoder.Frames.Count > 1)
+                animationTimer.Start();
+
+            return true;
+        }
+        catch (Exception error) when (IsCameraError(error))
+        {
+            string? habitatId = activeCameraHabitat;
+
+            StopCameraAnimation();
+
+            activeCameraHabitat = habitatId;
+
+            cameraLoadError =
+                "Animated preview unavailable.";
+
+            return false;
+        }
+    }
+
+    private void AnimateCamera(
+        object? sender,
+        EventArgs e)
+    {
+        if (gifDecoder is null ||
+            CameraPage.Visibility != Visibility.Visible)
+        {
+            animationTimer.Stop();
+
+            return;
+        }
+
+        try
+        {
+            currentFrameIndex++;
+
+            if (currentFrameIndex >= gifDecoder.Frames.Count)
+            {
+                currentFrameIndex = 0;
+
+                if (canvasPixels is not null)
+                    Array.Clear(canvasPixels);
+
+                previousFrame = null;
+
+                previousCanvasPixels = null;
+            }
+
+            RenderGifFrame(currentFrameIndex);
+        }
+        catch (Exception error) when (IsCameraError(error))
+        {
+            string? habitatId = activeCameraHabitat;
+
+            StopCameraAnimation();
+
+            activeCameraHabitat = habitatId;
+
+            cameraLoadError =
+                "Animated preview unavailable.";
+
+            UpdateFallbackCamera();
+        }
+    }
+
+    private void RenderGifFrame(int frameIndex)
+    {
+        if (gifDecoder is null ||
+            canvasPixels is null ||
+            animationBitmap is null)
+        {
+            return;
+        }
+
+        BitmapFrame frame = gifDecoder.Frames[frameIndex];
+
+        BitmapMetadata? metadata =
+            frame.Metadata as BitmapMetadata;
+
+        int left = ReadGifMetadata(
+            metadata,
+            "/imgdesc/Left",
+            0);
+
+        int top = ReadGifMetadata(
+            metadata,
+            "/imgdesc/Top",
+            0);
+
+        int delay = ReadGifMetadata(
+            metadata,
+            "/grctlext/Delay",
+            10);
+
+        int disposal = ReadGifMetadata(
+            metadata,
+            "/grctlext/Disposal",
+            0);
+
+        // Apply the previous frame's disposal method.
+
+        if (previousFrame is not null)
+        {
+            if (previousFrame.Disposal == 2)
+            {
+                ClearGifRegion(previousFrame);
+            }
+            else if (previousFrame.Disposal == 3 &&
+                     previousCanvasPixels is not null)
+            {
+                Buffer.BlockCopy(
+                    previousCanvasPixels,
+                    0,
+                    canvasPixels,
+                    0,
+                    canvasPixels.Length);
+            }
+        }
+
+        previousCanvasPixels = disposal == 3
+            ? (byte[])canvasPixels.Clone()
+            : null;
+
+        // Convert the current frame to premultiplied BGRA.
+
+        BitmapSource source = frame.Format == PixelFormats.Pbgra32
+            ? frame
+            : new FormatConvertedBitmap(
+                frame,
+                PixelFormats.Pbgra32,
+                null,
+                0);
+
+        int frameWidth = source.PixelWidth;
+
+        int frameHeight = source.PixelHeight;
+
+        // Some GIF decoders return full-canvas frames.
+
+        if (frameWidth == canvasWidth &&
+            frameHeight == canvasHeight)
+        {
+            left = 0;
+
+            top = 0;
+        }
+
+        int stride = checked(frameWidth * 4);
+
+        byte[] pixels = new byte[
+            checked(stride * frameHeight)];
+
+        source.CopyPixels(
+            pixels,
+            stride,
+            0);
+
+        int drawWidth = Math.Min(
+            frameWidth,
+            canvasWidth - left);
+
+        int drawHeight = Math.Min(
+            frameHeight,
+            canvasHeight - top);
+
+        // Composite the GIF frame over the current canvas.
+
+        if (left >= 0 &&
+            top >= 0 &&
+            drawWidth > 0 &&
+            drawHeight > 0)
+        {
+            for (int y = 0; y < drawHeight; y++)
+            {
+                for (int x = 0; x < drawWidth; x++)
+                {
+                    int sourceIndex =
+                        y * stride + x * 4;
+
+                    int targetIndex =
+                        ((top + y) * canvasWidth + left + x) * 4;
+
+                    int alpha = pixels[sourceIndex + 3];
+
+                    if (alpha == 0)
+                        continue;
+
+                    if (alpha == 255)
+                    {
+                        canvasPixels[targetIndex] =
+                            pixels[sourceIndex];
+
+                        canvasPixels[targetIndex + 1] =
+                            pixels[sourceIndex + 1];
+
+                        canvasPixels[targetIndex + 2] =
+                            pixels[sourceIndex + 2];
+
+                        canvasPixels[targetIndex + 3] = 255;
+
+                        continue;
+                    }
+
+                    int inverseAlpha = 255 - alpha;
+
+                    for (int channel = 0; channel < 4; channel++)
+                    {
+                        int value =
+                            pixels[sourceIndex + channel]
+                            + canvasPixels[targetIndex + channel]
+                            * inverseAlpha / 255;
+
+                        canvasPixels[targetIndex + channel] =
+                            (byte)Math.Min(255, value);
+                    }
+                }
+            }
+        }
+
+        animationBitmap.WritePixels(
+            new Int32Rect(
+                0,
+                0,
+                canvasWidth,
+                canvasHeight),
+            canvasPixels,
+            canvasWidth * 4,
+            0);
+
+        previousFrame = new GifFrameInfo(
+            left,
+            top,
+            Math.Max(0, drawWidth),
+            Math.Max(0, drawHeight),
+            disposal);
+
+        // GIF frame delays are measured in hundredths of a second.
+
+        int delayMilliseconds = delay > 0
+            ? (int)Math.Clamp((long)delay * 10, 20, 60000)
+            : 100;
+
+        animationTimer.Interval =
+            TimeSpan.FromMilliseconds(delayMilliseconds);
+    }
+
+    private void ClearGifRegion(GifFrameInfo frame)
+    {
+        if (canvasPixels is null)
+            return;
+
+        int left = Math.Clamp(
+            frame.Left,
+            0,
+            canvasWidth);
+
+        int top = Math.Clamp(
+            frame.Top,
+            0,
+            canvasHeight);
+
+        int width = Math.Min(
+            frame.Width,
+            canvasWidth - left);
+
+        int height = Math.Min(
+            frame.Height,
+            canvasHeight - top);
+
+        if (width <= 0 || height <= 0)
+            return;
+
+        for (int y = 0; y < height; y++)
+        {
+            int offset =
+                ((top + y) * canvasWidth + left) * 4;
+
+            Array.Clear(
+                canvasPixels,
+                offset,
+                width * 4);
+        }
+    }
+
+    private static int ReadGifMetadata(
+        BitmapMetadata? metadata,
+        string query,
+        int fallback)
+    {
+        if (metadata is null)
+            return fallback;
+
+        try
+        {
+            object? value = metadata.GetQuery(query);
+
+            return value is null
+                ? fallback
+                : Convert.ToInt32(value);
+        }
+        catch (Exception error) when (
+            error is NotSupportedException
+                or ArgumentException
+                or InvalidOperationException
+                or InvalidCastException
+                or FormatException
+                or OverflowException
+                or System.Runtime.InteropServices.COMException)
+        {
+            return fallback;
+        }
+    }
+
+    private void StopCameraAnimation()
+    {
+        animationTimer.Stop();
+
+        gifDecoder = null;
+
+        animationBitmap = null;
+
+        canvasPixels = null;
+
+        previousCanvasPixels = null;
+
+        previousFrame = null;
+
+        activeCameraHabitat = null;
+
+        cameraLoadError = null;
+
+        currentFrameIndex = 0;
+
+        if (CameraImage is not null)
+            CameraImage.Source = null;
+    }
+
+    private static bool IsCameraError(Exception error)
+    {
+        return error is IOException
+            or UnauthorizedAccessException
+            or NotSupportedException
+            or FileFormatException
+            or ArgumentException
+            or InvalidOperationException
+            or OverflowException
+            or System.Runtime.InteropServices.COMException;
+    }
+
+    // FALLBACK CAMERA
+
+    private void UpdateFallbackCamera()
+    {
+        if (HabitatSelection.SelectedItem is not Habitat habitat)
+        {
+            CameraImage.Source = null;
+
+            CameraStatus.Text = "No habitat selected.";
+
+            CameraStatus.Visibility = Visibility.Visible;
 
             return;
         }
@@ -311,78 +849,205 @@ public partial class VisitorWindow : Window
         string? path = camera.FindSnapshot(
             habitat.HabitatId);
 
-        if (path is null)
-            return;
+        // Preserve support for existing external camera snapshots.
 
-        try
+        if (path is not null)
         {
-            using var stream = File.Open(
-                path,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete);
+            try
+            {
+                using var stream = File.Open(
+                    path,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete);
 
-            var image = new BitmapImage();
+                var image = new BitmapImage();
 
-            image.BeginInit();
+                image.BeginInit();
 
-            image.CacheOption =
-                BitmapCacheOption.OnLoad;
+                image.CacheOption =
+                    BitmapCacheOption.OnLoad;
 
-            image.StreamSource = stream;
+                image.StreamSource = stream;
 
-            image.EndInit();
+                image.EndInit();
 
-            image.Freeze();
+                image.Freeze();
 
-            CameraImage.Source = image;
+                CameraImage.Source = image;
 
-            CameraStatus.Text = "";
+                CameraStatus.Visibility =
+                    Visibility.Collapsed;
+
+                return;
+            }
+            catch (Exception error) when (IsCameraError(error))
+            {
+                // Use the existing habitat photograph instead.
+            }
         }
-        catch (Exception error) when (
-            error is IOException
-                or UnauthorizedAccessException
-                or NotSupportedException
-                or FileFormatException
-                or ArgumentException)
+
+        BitmapImage? preview = LoadPreviewImage(
+            GetPreviewPath(habitat.HabitatId));
+
+        CameraImage.Source = preview;
+
+        if (preview is not null)
         {
             CameraStatus.Text =
-                "Camera unavailable for the selected habitat.";
+                "Static habitat preview";
+
+            CameraStatus.Visibility =
+                Visibility.Visible;
+
+            return;
         }
+
+        CameraStatus.Text = cameraLoadError
+            ?? "Camera unavailable for the selected habitat.";
+
+        CameraStatus.Visibility = Visibility.Visible;
     }
 
     // FEEDING ELIGIBILITY
 
-    private void UpdateEligibility(
-        bool updateMessage = true)
+    private void UpdateEligibility()
     {
-        bool eligible;
-
-        try
+        if (HabitatSelection.SelectedItem is not Habitat habitat)
         {
-            eligible =
-                HabitatSelection.SelectedItem is Habitat habitat
-                && hub.CanFeed(habitat.HabitatId);
-        }
-        catch (SqliteException)
-        {
-            FeedButton.IsEnabled = false;
-
-            FeedingStatus.Text =
-                "Feeding history is unavailable.";
+            SetFeedingState(
+                "Unavailable",
+                "Select a habitat to continue.",
+                "muted",
+                "canvas",
+                false);
 
             return;
         }
 
-        if (updateMessage ||
-            FeedButton.IsEnabled != eligible)
+        bool eligible;
+
+        try
         {
-            FeedingStatus.Text = eligible
-                ? "Feeding is available."
-                : "Feeding is unavailable.";
+            eligible = hub.CanFeed(
+                habitat.HabitatId);
+        }
+        catch (SqliteException)
+        {
+            SetFeedingState(
+                "Feeding unavailable",
+                "Feeding history could not be accessed.",
+                "critical",
+                "criticalBg",
+                false);
+
+            return;
         }
 
-        FeedButton.IsEnabled = eligible;
+        // The backend is the authoritative source of eligibility.
+
+        if (eligible)
+        {
+            recentFeedings.Remove(
+                habitat.HabitatId);
+
+            SetFeedingState(
+                "Available",
+                "The habitat is ready for a simulated feeding.",
+                "normal",
+                "normalBg",
+                true);
+
+            return;
+        }
+
+        // Display a countdown for successful feedings made
+        // during the current visitor session.
+
+        if (recentFeedings.TryGetValue(
+            habitat.HabitatId,
+            out DateTimeOffset lastFeeding))
+        {
+            TimeSpan remaining = FeedingCooldown
+                - (DateTimeOffset.UtcNow - lastFeeding);
+
+            if (remaining > TimeSpan.Zero)
+            {
+                int seconds = (int)Math.Ceiling(
+                    remaining.TotalSeconds);
+
+                SetFeedingState(
+                    "Feeding successful",
+                    "One simulated portion dispensed.",
+                    "normal",
+                    "normalBg",
+                    false);
+
+                FeedButton.Content =
+                    $"Cooldown: {seconds}s";
+
+                CooldownProgress.Value = Math.Clamp(
+                    FeedingCooldown.TotalSeconds
+                    - remaining.TotalSeconds,
+                    0,
+                    FeedingCooldown.TotalSeconds);
+
+                CooldownProgress.Visibility =
+                    Visibility.Visible;
+
+                return;
+            }
+
+            recentFeedings.Remove(
+                habitat.HabitatId);
+        }
+
+        SetFeedingState(
+            "Temporarily unavailable",
+            "The dispenser is disabled or a feeding limit has been reached.",
+            "warning",
+            "warningBg",
+            false);
+    }
+
+    private void SetFeedingState(
+        string title,
+        string message,
+        string foreground,
+        string background,
+        bool available)
+    {
+        FeedingAvailabilityText.Text = title;
+
+        FeedingStatus.Text = message;
+
+        Brush foregroundBrush = GetThemeBrush(
+            foreground);
+
+        FeedingAvailabilityText.Foreground =
+            foregroundBrush;
+
+        FeedingStatusDot.Fill =
+            foregroundBrush;
+
+        FeedingAvailabilityCard.Background =
+            GetThemeBrush(background);
+
+        FeedButton.IsEnabled = available;
+
+        FeedButton.Content = available
+            ? "Simulate donation & feed"
+            : "Feeding unavailable";
+
+        CooldownProgress.Visibility =
+            Visibility.Collapsed;
+    }
+
+    private Brush GetThemeBrush(string name)
+    {
+        return TryFindResource(
+            $"AquaGuard.Brush.{name}") as Brush
+            ?? Brushes.Gray;
     }
 
     // SIMULATED DONATION AND FEEDING
@@ -391,11 +1056,8 @@ public partial class VisitorWindow : Window
         object sender,
         RoutedEventArgs e)
     {
-        if (HabitatSelection.SelectedItem
-            is not Habitat habitat)
-        {
+        if (HabitatSelection.SelectedItem is not Habitat habitat)
             return;
-        }
 
         try
         {
@@ -403,19 +1065,22 @@ public partial class VisitorWindow : Window
                 habitat.HabitatId,
                 2m);
 
-            UpdateEligibility();
+            if (success)
+            {
+                recentFeedings[habitat.HabitatId] =
+                    DateTimeOffset.UtcNow;
+            }
 
-            FeedingStatus.Text = success
-                ? "One simulated portion dispensed."
-                : "Feeding is unavailable.";
+            UpdateEligibility();
         }
         catch (SqliteException)
         {
-            FeedButton.IsEnabled = false;
-
-            FeedingStatus.Text =
-                "Could not record the feeding. "
-                + "No portion was dispensed.";
+            SetFeedingState(
+                "Feeding unsuccessful",
+                "Could not record the feeding. No portion was dispensed.",
+                "critical",
+                "criticalBg",
+                false);
         }
     }
 
@@ -425,10 +1090,23 @@ public partial class VisitorWindow : Window
         object sender,
         RoutedEventArgs e)
     {
+        refresh.Stop();
+
+        StopCameraAnimation();
+
         returnToLogin();
 
         Close();
     }
+
+    // GIF FRAME PRESENTATION MODEL
+
+    private sealed record GifFrameInfo(
+        int Left,
+        int Top,
+        int Width,
+        int Height,
+        int Disposal);
 }
 
 // HABITAT CARD PRESENTATION MODEL

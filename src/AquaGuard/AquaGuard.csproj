@@ -1,3 +1,4 @@
+
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
@@ -11,6 +12,8 @@
   <ItemGroup>
     <None Remove="Assets\FreshWaterPreview.png" />
     <None Remove="Assets\ReefPreview.png" />
+    <None Remove="Assets\FreshwaterCameraView.gif" />
+    <None Remove="Assets\ReefCameraView.gif" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,6 +26,8 @@
   <ItemGroup>
     <Resource Include="Assets\FreshWaterPreview.png" />
     <Resource Include="Assets\ReefPreview.png" />
+    <Resource Include="Assets\FreshwaterCameraView.gif" />
+    <Resource Include="Assets\ReefCameraView.gif" />
   </ItemGroup>
 
 </Project>
