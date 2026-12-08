@@ -43,6 +43,8 @@ public partial class MainWindow : Window
 
         InitializeComponent();
 
+        InitializeEquipmentPanel();
+
         SensorStatus.Text = sourceError ??
             (hub.Habitats.Count == 0
                 ? "No habitats configured."
@@ -62,6 +64,7 @@ public partial class MainWindow : Window
         Loaded += (_, _) =>
         {
             ShowReadings();
+
             refresh.Start();
         };
 
@@ -105,13 +108,21 @@ public partial class MainWindow : Window
 
         ActiveAlarms.ItemsSource = hub.ActiveAlerts
             .Where(alert =>
-                alert.HabitatId == SelectedHabitat?.HabitatId)
+                alert.HabitatId ==
+                SelectedHabitat?.HabitatId)
+
             .OrderByDescending(alert =>
-                alert.Severity == EnvironmentalSeverity.Critical)
-            .ThenByDescending(alert => alert.Timestamp)
+                alert.Severity ==
+                EnvironmentalSeverity.Critical)
+
+            .ThenByDescending(alert =>
+                alert.Timestamp)
+
             .ToList();
 
         UpdatePageSummaries();
+
+        RefreshEquipmentPanel();
     }
 
     // HABITAT SELECTION
@@ -132,7 +143,8 @@ public partial class MainWindow : Window
         UpdateSelection();
 
         if (HistoryPage is not null &&
-            HistoryPage.Visibility == Visibility.Visible)
+            HistoryPage.Visibility ==
+            Visibility.Visible)
         {
             ResetHistory();
         }
@@ -147,16 +159,24 @@ public partial class MainWindow : Window
             .SingleOrDefault();
 
         HeaterTarget.Text =
-            heater?.TargetTemperature?.ToString("0.0") ?? "";
+            heater?.TargetTemperature?
+                .ToString(
+                    "0.0",
+                    CultureInfo.CurrentCulture)
+            ?? "";
 
-        HeaterTarget.IsEnabled = heater is not null;
-        HeaterApply.IsEnabled = heater is not null;
+        HeaterTarget.IsEnabled =
+            heater is not null;
+
+        HeaterApply.IsEnabled =
+            heater is not null;
 
         var feeder = SelectedHabitat?.Equipment
             .OfType<FoodDispenser>()
             .SingleOrDefault();
 
-        FeederToggle.IsEnabled = feeder is not null;
+        FeederToggle.IsEnabled =
+            feeder is not null;
 
         FeederToggle.Content =
             feeder?.IsEnabled == true
@@ -179,13 +199,15 @@ public partial class MainWindow : Window
 
         PumpSpeed.Text =
             pump?.SpeedPercentage
-                .ToString(CultureInfo.CurrentCulture) ?? "";
+                .ToString(CultureInfo.CurrentCulture)
+            ?? "";
 
         var filter = SelectedHabitat?.Equipment
             .OfType<FilterSystem>()
             .SingleOrDefault();
 
-        FilterToggle.IsEnabled = filter is not null;
+        FilterToggle.IsEnabled =
+            filter is not null;
 
         FilterToggle.Content =
             filter?.IsOn == true
@@ -196,7 +218,8 @@ public partial class MainWindow : Window
             .OfType<Aerator>()
             .SingleOrDefault();
 
-        AeratorToggle.IsEnabled = aerator is not null;
+        AeratorToggle.IsEnabled =
+            aerator is not null;
 
         AeratorToggle.Content =
             aerator?.IsOn == true
@@ -209,13 +232,16 @@ public partial class MainWindow : Window
 
         AeratorOutput.Text =
             aerator?.OutputPercentage
-                .ToString(CultureInfo.CurrentCulture) ?? "";
+                .ToString(CultureInfo.CurrentCulture)
+            ?? "";
 
-        CommandFeedback.Text = "";
+        SetEquipmentFeedback("", null);
 
         UpdateThresholdSensors();
 
         UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     // STAFF NAVIGATION
@@ -239,6 +265,8 @@ public partial class MainWindow : Window
         RoutedEventArgs e)
     {
         ShowStaffPage(2);
+
+        RefreshEquipmentPanel();
     }
 
     private void OpenAlarmsClick(
@@ -290,6 +318,7 @@ public partial class MainWindow : Window
             out decimal target))
         {
             ShowInvalidTarget(input);
+
             return;
         }
 
@@ -306,10 +335,13 @@ public partial class MainWindow : Window
                     "0.0",
                     CultureInfo.CurrentCulture);
 
-            CommandFeedback.Text =
-                $"{heater.Name} target: {target:0.0} °C.";
+            SetEquipmentFeedback(
+                $"{heater.Name} target: {target:0.0} °C.",
+                true);
 
             UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -317,17 +349,21 @@ public partial class MainWindow : Window
         }
         catch (SqliteException)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Could not log the {heater.Name} change. " +
-                "The previous setting was kept.";
+                "The previous setting was kept.",
+                false);
+
+            RefreshEquipmentPanel();
         }
     }
 
     private void ShowInvalidTarget(string input)
     {
-        CommandFeedback.Text =
+        SetEquipmentFeedback(
             $"Invalid heater/chiller target “{input}”. " +
-            "Enter 15.0–32.0 °C in 0.5 °C increments.";
+            "Enter 15.0–32.0 °C in 0.5 °C increments.",
+            false);
     }
 
     // FOOD DISPENSER
@@ -358,11 +394,14 @@ public partial class MainWindow : Window
                 ? "Disable food dispenser"
                 : "Enable food dispenser";
 
-        CommandFeedback.Text =
+        SetEquipmentFeedback(
             $"{feeder.Name}: " +
-            $"{(feeder.IsEnabled ? "enabled" : "disabled")}.";
+            $"{(feeder.IsEnabled ? "enabled" : "disabled")}.",
+            true);
 
         UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     // MODE SELECTION
@@ -408,12 +447,17 @@ public partial class MainWindow : Window
 
         PumpSpeed.Text =
             pump.SpeedPercentage
-                .ToString(CultureInfo.CurrentCulture);
+                .ToString(
+                    CultureInfo.CurrentCulture);
 
-        CommandFeedback.Text =
-            $"{pump.Name}: {(pump.IsOn ? "on" : "off")}.";
+        SetEquipmentFeedback(
+            $"{pump.Name}: " +
+            $"{(pump.IsOn ? "on" : "off")}.",
+            true);
 
         UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     private void ApplyPumpSpeed(
@@ -425,13 +469,15 @@ public partial class MainWindow : Window
             .SingleOrDefault();
 
         if (ApplyPercentage(
-            pump,
-            "speed",
-            PumpSpeed.Text) && pump is not null)
+                pump,
+                "speed",
+                PumpSpeed.Text)
+            && pump is not null)
         {
             PumpSpeed.Text =
                 pump.SpeedPercentage
-                    .ToString(CultureInfo.CurrentCulture);
+                    .ToString(
+                        CultureInfo.CurrentCulture);
 
             PumpToggle.Content =
                 pump.IsOn
@@ -439,6 +485,8 @@ public partial class MainWindow : Window
                     : "Turn pump on";
 
             UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
         }
     }
 
@@ -470,10 +518,14 @@ public partial class MainWindow : Window
                 ? "Turn filter off"
                 : "Turn filter on";
 
-        CommandFeedback.Text =
-            $"{filter.Name}: {(filter.IsOn ? "on" : "off")}.";
+        SetEquipmentFeedback(
+            $"{filter.Name}: " +
+            $"{(filter.IsOn ? "on" : "off")}.",
+            true);
 
         UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     // AERATOR
@@ -506,12 +558,17 @@ public partial class MainWindow : Window
 
         AeratorOutput.Text =
             aerator.OutputPercentage
-                .ToString(CultureInfo.CurrentCulture);
+                .ToString(
+                    CultureInfo.CurrentCulture);
 
-        CommandFeedback.Text =
-            $"{aerator.Name}: {(aerator.IsOn ? "on" : "off")}.";
+        SetEquipmentFeedback(
+            $"{aerator.Name}: " +
+            $"{(aerator.IsOn ? "on" : "off")}.",
+            true);
 
         UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     private void ApplyAeratorOutput(
@@ -523,9 +580,10 @@ public partial class MainWindow : Window
             .SingleOrDefault();
 
         if (ApplyPercentage(
-            aerator,
-            "output",
-            AeratorOutput.Text) && aerator is not null)
+                aerator,
+                "output",
+                AeratorOutput.Text)
+            && aerator is not null)
         {
             AeratorToggle.Content =
                 aerator.IsOn
@@ -534,9 +592,12 @@ public partial class MainWindow : Window
 
             AeratorOutput.Text =
                 aerator.OutputPercentage
-                    .ToString(CultureInfo.CurrentCulture);
+                    .ToString(
+                        CultureInfo.CurrentCulture);
 
             UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
         }
     }
 
@@ -557,9 +618,10 @@ public partial class MainWindow : Window
                 out int percentage)
             || percentage is < 0 or > 100)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Invalid {device.Name} {setting} “{input}”. " +
-                "Enter a whole number from 0 to 100.";
+                "Enter a whole number from 0 to 100.",
+                false);
 
             return false;
         }
@@ -574,8 +636,9 @@ public partial class MainWindow : Window
             return false;
         }
 
-        CommandFeedback.Text =
-            $"{device.Name} {setting}: {percentage}%.";
+        SetEquipmentFeedback(
+            $"{device.Name} {setting}: {percentage}%.",
+            true);
 
         return true;
     }
@@ -589,13 +652,17 @@ public partial class MainWindow : Window
         try
         {
             apply();
+
             return true;
         }
         catch (SqliteException)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Could not log the {deviceName} change. " +
-                "The previous setting was kept.";
+                "The previous setting was kept.",
+                false);
+
+            RefreshEquipmentPanel();
 
             return false;
         }
@@ -645,11 +712,13 @@ public partial class MainWindow : Window
         NormalLowInput.Text = "";
         NormalHighInput.Text = "";
         WarningHighInput.Text = "";
+
         ThresholdFeedback.Text = "";
 
         bool sensorSelected =
             SelectedHabitat is not null &&
-            ThresholdSensorSelection.SelectedItem is IDevice;
+            ThresholdSensorSelection.SelectedItem
+                is IDevice;
 
         WarningLowInput.IsEnabled = sensorSelected;
         NormalLowInput.IsEnabled = sensorSelected;
@@ -710,17 +779,17 @@ public partial class MainWindow : Window
 
         if (!double.TryParse(
                 WarningLowInput.Text,
-                out double warningLow) ||
+                out double warningLow)
 
-            !double.TryParse(
+            || !double.TryParse(
                 NormalLowInput.Text,
-                out double normalLow) ||
+                out double normalLow)
 
-            !double.TryParse(
+            || !double.TryParse(
                 NormalHighInput.Text,
-                out double normalHigh) ||
+                out double normalHigh)
 
-            !double.TryParse(
+            || !double.TryParse(
                 WarningHighInput.Text,
                 out double warningHigh))
         {
@@ -756,8 +825,11 @@ public partial class MainWindow : Window
         var thresholds = new SensorThresholds
         {
             WarningLow = warningLow,
+
             NormalLow = normalLow,
+
             NormalHigh = normalHigh,
+
             WarningHigh = warningHigh
         };
 
@@ -780,12 +852,14 @@ public partial class MainWindow : Window
         catch (UnauthorizedAccessException)
         {
             ThresholdFeedback.Text =
-                "Access denied. Check staff permissions and file access.";
+                "Access denied. Check staff permissions " +
+                "and file access.";
         }
         catch (IOException)
         {
             ThresholdFeedback.Text =
-                "Could not save thresholds. Previous settings were kept.";
+                "Could not save thresholds. " +
+                "Previous settings were kept.";
         }
         catch (InvalidOperationException ex)
         {

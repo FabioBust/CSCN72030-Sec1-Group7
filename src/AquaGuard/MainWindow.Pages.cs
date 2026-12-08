@@ -60,6 +60,8 @@ public partial class MainWindow
         SizeChanged += (_, _) => UpdateResponsiveLayout();
         Loaded += (_, _) => UpdateResponsiveLayout();
 
+        InitializeMonitoring();
+
         ShowStaffPage(0);
     }
 
@@ -250,18 +252,12 @@ public partial class MainWindow
             ?? "Unconfigured";
     }
 
-    private sealed record ReadingFreshnessRow(
-        string Name,
-        string Status,
-        string Time);
-
     // DASHBOARD AND MONITORING SUMMARIES
 
     private void UpdatePageSummaries()
     {
         if (DashboardAlarmSummaryCounts is null ||
             DashboardAlarmNotice is null ||
-            ReadingFreshness is null ||
             CriticalCount is null ||
             WarningCount is null ||
             NoDataCount is null ||
@@ -359,20 +355,9 @@ public partial class MainWindow
         MissingDataText.Text =
             string.Join(" ", monitoringNotices);
 
-        ReadingFreshness.ItemsSource = readings
-            .Select(reading =>
-            {
-                var details = GetSensorCardDetails(reading);
-
-                return new ReadingFreshnessRow(
-                    FormatSensorName(
-                        reading.SensorName ?? reading.DeviceId),
-                    GetReadingStatus(reading),
-                    details.Updated);
-            })
-            .ToList();
-
         UpdateEquipmentPresentation();
+
+        UpdateMonitoringView();
     }
 
     // LIVE EQUIPMENT STATUS
@@ -617,8 +602,6 @@ public partial class MainWindow
 }
 
 // DISPLAY CONVERTER
-// Changes the displayed habitat name without changing
-// the actual habitat object or its identifier.
 
 public sealed class HabitatNameDisplayConverter : IValueConverter
 {
