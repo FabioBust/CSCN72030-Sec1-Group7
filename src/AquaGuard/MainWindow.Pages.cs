@@ -475,21 +475,6 @@ public partial class MainWindow
         ShowStaffPage(1);
     }
 
-    // THRESHOLD EDITING
-
-    private void DiscardThresholdChanges(
-        object sender,
-        RoutedEventArgs e)
-    {
-        LoadSensorThresholds();
-
-        if (ThresholdSensorSelection.SelectedItem is not null)
-        {
-            ThresholdFeedback.Text =
-                "Unsaved changes discarded.";
-        }
-    }
-
     // HISTORY
 
     private const int HistoryPageSize = 100;

@@ -994,7 +994,7 @@
 
 						</Border>
 
-						<!-- NEW ANALYTICAL MONITORING COMPONENT -->
+						<!-- ANALYTICAL MONITORING COMPONENT -->
 
 						<components:HabitatMonitoringView
                             x:Name="MonitoringView"
@@ -1390,7 +1390,7 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
 
-					<StackPanel Margin="24">
+					<StackPanel Margin="20,16">
 
 						<TextBlock Text="Sensor thresholds"
                                    Style="{StaticResource PageTitle}"/>
@@ -1399,183 +1399,8 @@
                             Text="Configure the normal range and outer warning limits for each sensor."
                             Style="{StaticResource PageSubtitle}"/>
 
-						<Border Style="{StaticResource AquaGuard.Notice}"
-                                Margin="0,0,0,16">
-
-							<StackPanel>
-
-								<TextBlock Text="Normal includes both boundary values"
-                                           Foreground="{DynamicResource AquaGuard.Brush.info}"
-                                           FontSize="16"
-                                           FontWeight="SemiBold"/>
-
-								<TextBlock
-                                    Text="WarningLow ≤ NormalLow ≤ NormalHigh ≤ WarningHigh."
-                                    Style="{StaticResource AquaGuard.Text.body}"
-                                    Margin="0,8,0,0"/>
-
-								<TextBlock
-                                    Text="Values outside the outer warning limits are Critical."
-                                    Style="{StaticResource AquaGuard.Text.body}"
-                                    Margin="0,4,0,0"/>
-
-							</StackPanel>
-
-						</Border>
-
-						<UniformGrid Columns="3"
-                                     Margin="0,0,0,16">
-
-							<Border Background="{DynamicResource AquaGuard.Brush.normalBg}"
-                                    CornerRadius="8"
-                                    Padding="16"
-                                    Margin="0,0,12,0">
-
-								<StackPanel>
-
-									<TextBlock Text="Normal"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AquaGuard.Brush.normal}"/>
-
-									<TextBlock Text="Inside the inclusive normal range."
-                                               Style="{StaticResource AquaGuard.Text.caption}"
-                                               Margin="0,4,0,0"/>
-
-								</StackPanel>
-
-							</Border>
-
-							<Border Background="{DynamicResource AquaGuard.Brush.warningBg}"
-                                    CornerRadius="8"
-                                    Padding="16"
-                                    Margin="0,0,12,0">
-
-								<StackPanel>
-
-									<TextBlock Text="Warning"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AquaGuard.Brush.warning}"/>
-
-									<TextBlock Text="Outside normal, within warning limits."
-                                               Style="{StaticResource AquaGuard.Text.caption}"
-                                               Margin="0,4,0,0"/>
-
-								</StackPanel>
-
-							</Border>
-
-							<Border Background="{DynamicResource AquaGuard.Brush.criticalBg}"
-                                    CornerRadius="8"
-                                    Padding="16">
-
-								<StackPanel>
-
-									<TextBlock Text="Critical"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AquaGuard.Brush.critical}"/>
-
-									<TextBlock Text="Outside the outer warning limits."
-                                               Style="{StaticResource AquaGuard.Text.caption}"
-                                               Margin="0,4,0,0"/>
-
-								</StackPanel>
-
-							</Border>
-
-						</UniformGrid>
-
-						<Border Style="{StaticResource AquaGuard.Card}">
-
-							<StackPanel>
-
-								<TextBlock Text="Configure sensor thresholds"
-                                           Style="{StaticResource AquaGuard.Text.section}"
-                                           Margin="0,0,0,16"/>
-
-								<Label Content="Selected sensor"
-                                       Target="{Binding ElementName=ThresholdSensorSelection}"/>
-
-								<ComboBox x:Name="ThresholdSensorSelection"
-                                          Width="300"
-                                          HorizontalAlignment="Left"
-                                          DisplayMemberPath="Name"
-                                          SelectionChanged="SelectThresholdSensor"
-                                          Style="{StaticResource AquaGuard.Input.ComboBox}"
-                                          Margin="0,0,0,20"/>
-
-								<UniformGrid Columns="2">
-
-									<StackPanel Margin="0,0,16,16">
-
-										<Label Content="Warning low"
-                                               Target="{Binding ElementName=WarningLowInput}"/>
-
-										<TextBox x:Name="WarningLowInput"
-                                                 Style="{StaticResource AquaGuard.Input.Text}"/>
-
-									</StackPanel>
-
-									<StackPanel Margin="0,0,16,16">
-
-										<Label Content="Normal low"
-                                               Target="{Binding ElementName=NormalLowInput}"/>
-
-										<TextBox x:Name="NormalLowInput"
-                                                 Style="{StaticResource AquaGuard.Input.Text}"/>
-
-									</StackPanel>
-
-									<StackPanel Margin="0,0,16,16">
-
-										<Label Content="Normal high"
-                                               Target="{Binding ElementName=NormalHighInput}"/>
-
-										<TextBox x:Name="NormalHighInput"
-                                                 Style="{StaticResource AquaGuard.Input.Text}"/>
-
-									</StackPanel>
-
-									<StackPanel Margin="0,0,16,16">
-
-										<Label Content="Warning high"
-                                               Target="{Binding ElementName=WarningHighInput}"/>
-
-										<TextBox x:Name="WarningHighInput"
-                                                 Style="{StaticResource AquaGuard.Input.Text}"/>
-
-									</StackPanel>
-
-								</UniformGrid>
-
-								<WrapPanel Margin="0,8,0,0">
-
-									<Button x:Name="ApplyThresholdButton"
-                                            Content="Save thresholds"
-                                            Click="ApplyThresholds"
-                                            IsEnabled="False"
-                                            Margin="0,0,8,8"
-                                            Style="{StaticResource AquaGuard.Button.Primary}"/>
-
-									<Button Content="Discard changes"
-                                            Click="DiscardThresholdChanges"
-                                            Margin="0,0,0,8"
-                                            Style="{StaticResource AquaGuard.Button.Secondary}"/>
-
-								</WrapPanel>
-
-								<TextBlock x:Name="ThresholdFeedback"
-                                           Style="{StaticResource AquaGuard.Text.body}"
-                                           AutomationProperties.LiveSetting="Polite"
-                                           Margin="0,12,0,0"/>
-
-							</StackPanel>
-
-						</Border>
-
-						<TextBlock
-                            Text="Thresholds are saved individually for the selected habitat and sensor."
-                            Style="{StaticResource AquaGuard.Text.caption}"
-                            Margin="0,16,0,0"/>
+						<components:ThresholdEditorView
+                            x:Name="ThresholdEditor"/>
 
 					</StackPanel>
 

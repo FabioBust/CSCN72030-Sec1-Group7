@@ -133,7 +133,7 @@ public partial class MainWindow : Window
     {
         if (SensorReadings is null ||
             ActiveAlarms is null ||
-            ThresholdSensorSelection is null ||
+            ThresholdEditor is null ||
             HeaterTarget is null ||
             CommandFeedback is null)
         {
@@ -237,7 +237,7 @@ public partial class MainWindow : Window
 
         SetEquipmentFeedback("", null);
 
-        UpdateThresholdSensors();
+        ThresholdEditor.LoadHabitat(hub, SelectedHabitat);
 
         UpdateEquipmentPresentation();
 
@@ -665,209 +665,6 @@ public partial class MainWindow : Window
             RefreshEquipmentPanel();
 
             return false;
-        }
-    }
-
-    // SENSOR THRESHOLDS
-
-    private void UpdateThresholdSensors()
-    {
-        if (ThresholdSensorSelection is null)
-            return;
-
-        ThresholdSensorSelection.ItemsSource =
-            SelectedHabitat?.Sensors;
-
-        ThresholdSensorSelection.SelectedIndex =
-            SelectedHabitat?.Sensors.Any() == true
-                ? 0
-                : -1;
-
-        LoadSensorThresholds();
-    }
-
-    private void SelectThresholdSensor(
-        object sender,
-        SelectionChangedEventArgs e)
-    {
-        LoadSensorThresholds();
-    }
-
-    private void LoadSensorThresholds()
-    {
-        if (ThresholdSensorSelection is null ||
-            ApplyThresholdButton is null ||
-            WarningLowInput is null ||
-            NormalLowInput is null ||
-            NormalHighInput is null ||
-            WarningHighInput is null ||
-            ThresholdFeedback is null)
-        {
-            return;
-        }
-
-        ApplyThresholdButton.IsEnabled = false;
-
-        WarningLowInput.Text = "";
-        NormalLowInput.Text = "";
-        NormalHighInput.Text = "";
-        WarningHighInput.Text = "";
-
-        ThresholdFeedback.Text = "";
-
-        bool sensorSelected =
-            SelectedHabitat is not null &&
-            ThresholdSensorSelection.SelectedItem
-                is IDevice;
-
-        WarningLowInput.IsEnabled = sensorSelected;
-        NormalLowInput.IsEnabled = sensorSelected;
-        NormalHighInput.IsEnabled = sensorSelected;
-        WarningHighInput.IsEnabled = sensorSelected;
-
-        if (SelectedHabitat is not { } habitat ||
-            ThresholdSensorSelection.SelectedItem
-                is not IDevice sensor)
-        {
-            ThresholdFeedback.Text =
-                "Select a configured habitat and sensor.";
-
-            return;
-        }
-
-        var thresholds = hub.GetSensorThresholds(
-            habitat.HabitatId,
-            sensor.DeviceId);
-
-        ApplyThresholdButton.IsEnabled = true;
-
-        if (thresholds is null)
-        {
-            ThresholdFeedback.Text =
-                "No thresholds configured for this sensor.";
-
-            return;
-        }
-
-        WarningLowInput.Text =
-            thresholds.WarningLow.ToString(
-                CultureInfo.CurrentCulture);
-
-        NormalLowInput.Text =
-            thresholds.NormalLow.ToString(
-                CultureInfo.CurrentCulture);
-
-        NormalHighInput.Text =
-            thresholds.NormalHigh.ToString(
-                CultureInfo.CurrentCulture);
-
-        WarningHighInput.Text =
-            thresholds.WarningHigh.ToString(
-                CultureInfo.CurrentCulture);
-    }
-
-    private void ApplyThresholds(
-        object sender,
-        RoutedEventArgs e)
-    {
-        if (SelectedHabitat is not { } habitat ||
-            ThresholdSensorSelection.SelectedItem
-                is not IDevice sensor)
-        {
-            return;
-        }
-
-        if (!double.TryParse(
-                WarningLowInput.Text,
-                out double warningLow)
-
-            || !double.TryParse(
-                NormalLowInput.Text,
-                out double normalLow)
-
-            || !double.TryParse(
-                NormalHighInput.Text,
-                out double normalHigh)
-
-            || !double.TryParse(
-                WarningHighInput.Text,
-                out double warningHigh))
-        {
-            ThresholdFeedback.Text =
-                "Please enter valid numbers in all four fields.";
-
-            return;
-        }
-
-        if (!double.IsFinite(warningLow) ||
-            !double.IsFinite(normalLow) ||
-            !double.IsFinite(normalHigh) ||
-            !double.IsFinite(warningHigh))
-        {
-            ThresholdFeedback.Text =
-                "Threshold values must be finite numbers.";
-
-            return;
-        }
-
-        if (warningLow > normalLow ||
-            normalLow > normalHigh ||
-            normalHigh > warningHigh)
-        {
-            ThresholdFeedback.Text =
-                "Invalid thresholds. Values must satisfy: " +
-                "Warning low ≤ Normal low ≤ Normal high " +
-                "≤ Warning high.";
-
-            return;
-        }
-
-        var thresholds = new SensorThresholds
-        {
-            WarningLow = warningLow,
-
-            NormalLow = normalLow,
-
-            NormalHigh = normalHigh,
-
-            WarningHigh = warningHigh
-        };
-
-        try
-        {
-            hub.SetSensorThresholds(
-                habitat.HabitatId,
-                sensor.DeviceId,
-                thresholds);
-
-            ThresholdFeedback.Text =
-                $"Thresholds updated for {sensor.Name}.";
-        }
-        catch (ArgumentException)
-        {
-            ThresholdFeedback.Text =
-                "Invalid thresholds. " +
-                "Values must be in ascending order.";
-        }
-        catch (UnauthorizedAccessException)
-        {
-            ThresholdFeedback.Text =
-                "Access denied. Check staff permissions " +
-                "and file access.";
-        }
-        catch (IOException)
-        {
-            ThresholdFeedback.Text =
-                "Could not save thresholds. " +
-                "Previous settings were kept.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            ThresholdFeedback.Text = ex.Message;
-        }
-        catch (KeyNotFoundException ex)
-        {
-            ThresholdFeedback.Text = ex.Message;
         }
     }
 }
