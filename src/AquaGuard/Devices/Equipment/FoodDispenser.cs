@@ -65,6 +65,6 @@ public sealed class FoodDispenser(
             feedings.Dequeue();
 
         return feedings.Count < 20
-            && (lastFeeding is null || now - lastFeeding.Value >= TimeSpan.FromHours(2));
+            && (lastFeeding is null || now - lastFeeding.Value >= TimeSpan.FromSeconds(8));
     }
 }
