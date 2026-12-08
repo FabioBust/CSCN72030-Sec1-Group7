@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using AquaGuard.Core;
+using AquaGuard.Data;
 using AquaGuard.Devices.Equipment;
 using Microsoft.Data.Sqlite;
 
@@ -239,8 +240,7 @@ public partial class MainWindow
         return (range.TrimEnd(), timestamp);
     }
 
-    private static string GetReadingStatus(
-        SensorDisplay reading)
+    private static string GetReadingStatus(SensorDisplay reading)
     {
         if (reading.Value is not double value ||
             !double.IsFinite(value))
@@ -267,8 +267,7 @@ public partial class MainWindow
             return;
         }
 
-        var readings =
-            GetOrderedReadingsForSelectedHabitat();
+        var readings = GetOrderedReadingsForSelectedHabitat();
 
         var alarms = hub.ActiveAlerts
             .Where(alarm =>
@@ -402,13 +401,11 @@ public partial class MainWindow
             .OfType<FoodDispenser>()
             .SingleOrDefault();
 
-        decimal? heaterTarget =
-            heater?.TargetTemperature;
+        decimal? heaterTarget = heater?.TargetTemperature;
 
-        EquipmentOverviewText.Text =
-            SelectedHabitat is null
-                ? "No habitat selected."
-                : "Device overview for the selected habitat.";
+        EquipmentOverviewText.Text = SelectedHabitat is null
+            ? "No habitat selected."
+            : "Device overview for the selected habitat.";
 
         PumpCurrent.Text = pump is null
             ? "Unavailable — device not configured"
@@ -475,7 +472,7 @@ public partial class MainWindow
         ShowStaffPage(1);
     }
 
-    // HISTORY
+    // HISTORY AND EVENTS
 
     private const int HistoryPageSize = 100;
 
@@ -484,12 +481,56 @@ public partial class MainWindow
     private DateTimeOffset historyThrough =
         DateTimeOffset.UtcNow;
 
+    private string? historyEventKind;
+
     private void ResetHistory()
     {
         historyOffset = 0;
         historyThrough = DateTimeOffset.UtcNow;
 
+        UpdateHistoryFilterButtons();
+
         LoadHistoryPage(0);
+    }
+
+    private void SelectHistoryFilter(
+        object sender,
+        RoutedEventArgs e)
+    {
+        if (sender is not Button button)
+            return;
+
+        historyEventKind = button.Tag?.ToString();
+
+        if (string.IsNullOrWhiteSpace(historyEventKind))
+            historyEventKind = null;
+
+        ResetHistory();
+    }
+
+    private void UpdateHistoryFilterButtons()
+    {
+        Button[] buttons =
+        [
+            HistoryAllFilter,
+            HistoryEquipmentFilter,
+            HistoryAlarmFilter,
+            HistoryFeedingFilter
+        ];
+
+        foreach (Button button in buttons)
+        {
+            string? kind = button.Tag?.ToString();
+
+            if (string.IsNullOrWhiteSpace(kind))
+                kind = null;
+
+            string style = kind == historyEventKind
+                ? "AquaGuard.Button.Primary"
+                : "AquaGuard.Button.Secondary";
+
+            button.Style = (Style)FindResource(style);
+        }
     }
 
     private void LoadHistoryPage(int offset)
@@ -499,7 +540,7 @@ public partial class MainWindow
             HistoryRecords.ItemsSource = null;
 
             HistoryStatus.Text =
-                "Select a configured habitat to view its history.";
+                "Select a configured habitat to view its events.";
 
             HistoryPreviousButton.IsEnabled = false;
             HistoryNextButton.IsEnabled = false;
@@ -515,12 +556,18 @@ public partial class MainWindow
                 habitat.HabitatId,
                 historyThrough,
                 requestedOffset,
-                HistoryPageSize + 1);
+                HistoryPageSize + 1,
+                includeSensorReadings: false,
+                eventKind: historyEventKind);
 
             historyOffset = requestedOffset;
 
-            HistoryRecords.ItemsSource =
-                rows.Take(HistoryPageSize).ToList();
+            var displayRows = rows
+                .Take(HistoryPageSize)
+                .Select(FormatHistoryEvent)
+                .ToList();
+
+            HistoryRecords.ItemsSource = displayRows;
 
             HistoryPreviousButton.IsEnabled =
                 historyOffset > 0;
@@ -531,22 +578,20 @@ public partial class MainWindow
             if (rows.Count == 0)
             {
                 HistoryStatus.Text =
-                    "No history records are available "
-                    + "for the selected habitat.";
+                    "No matching events recorded for this habitat.";
             }
             else
             {
                 int first = historyOffset + 1;
 
-                int last = historyOffset
-                    + Math.Min(HistoryPageSize, rows.Count);
+                int last = historyOffset + displayRows.Count;
 
                 int pageNumber =
                     historyOffset / HistoryPageSize + 1;
 
                 HistoryStatus.Text =
-                    $"Page {pageNumber} · Records {first}–{last}"
-                    + " · Newest first · SQLite";
+                    $"Page {pageNumber} · Events {first}–{last}"
+                    + " · Newest first";
             }
         }
         catch (SqliteException)
@@ -554,12 +599,123 @@ public partial class MainWindow
             HistoryRecords.ItemsSource = null;
 
             HistoryStatus.Text =
-                "History unavailable. Could not read SQLite records. "
-                + "Select Refresh history to retry.";
+                "History unavailable. Select Refresh history to retry.";
 
             HistoryPreviousButton.IsEnabled = false;
             HistoryNextButton.IsEnabled = false;
         }
+    }
+
+    // FORMAT DATABASE RECORDS FOR THE USER INTERFACE
+
+    private static HistoryEventDisplay FormatHistoryEvent(
+        HabitatHistoryEntry entry)
+    {
+        string timestamp = DateTimeOffset.TryParse(
+            entry.TimestampUtc,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out DateTimeOffset time)
+                ? time.UtcDateTime.ToString(
+                    "dd MMM yyyy, HH:mm:ss",
+                    CultureInfo.InvariantCulture)
+                : entry.TimestampUtc;
+
+        string device = entry.DeviceId switch
+        {
+            "circulation-pump" => "Circulation pump",
+            "filter-system" => "Filter system",
+            "heater-chiller" => "Heater/chiller",
+            "food-dispenser" => "Food dispenser",
+            "aerator" => "Aerator",
+            _ => FormatSensorName(entry.DeviceId)
+        };
+
+        string category = entry.Kind switch
+        {
+            "Equipment setting" => "Equipment",
+            "Alarm" => "Alarm",
+            "Feeding" => "Feeding",
+            _ => entry.Kind
+        };
+
+        string details = entry.Kind switch
+        {
+            "Equipment setting" => FormatEquipmentEvent(
+                entry.Setting,
+                entry.Value),
+
+            "Alarm" => $"{entry.Setting} · {entry.Value}",
+
+            "Feeding" => "1 portion dispensed",
+
+            _ => $"{entry.Setting} {entry.Value} {entry.Unit}".Trim()
+        };
+
+        string color = entry.Kind switch
+        {
+            "Equipment setting" => "#087F9C",
+
+            "Feeding" => "#7854A6",
+
+            "Alarm" when entry.Value == "Critical" => "#B52D42",
+
+            "Alarm" when entry.Value == "Warning" => "#946700",
+
+            "Alarm" when entry.Value == "Normal" => "#18734D",
+
+            _ => "#536875"
+        };
+
+        string background = entry.Kind switch
+        {
+            "Equipment setting" => "#E2F1F7",
+
+            "Feeding" => "#EFE8F8",
+
+            "Alarm" when entry.Value == "Critical" => "#FBE8EB",
+
+            "Alarm" when entry.Value == "Warning" => "#FFF3D5",
+
+            "Alarm" when entry.Value == "Normal" => "#E5F3EB",
+
+            _ => "#E9EEF1"
+        };
+
+        return new HistoryEventDisplay(
+            timestamp,
+            category,
+            device,
+            details,
+            color,
+            background);
+    }
+
+    private static string FormatEquipmentEvent(
+        string setting,
+        string value)
+    {
+        return setting switch
+        {
+            "power" => value == "On"
+                ? "Turned on"
+                : "Turned off",
+
+            "enabled" => value == "On"
+                ? "Feeding enabled"
+                : "Feeding disabled",
+
+            "speed_percentage" =>
+                $"Speed set to {value}%",
+
+            "output_percentage" =>
+                $"Output set to {value}%",
+
+            "target_temperature_c" =>
+                $"Target set to {value} °C",
+
+            _ => $"{setting.Replace('_', ' ')}: {value}"
+        };
     }
 
     private void RefreshHistory(
@@ -573,18 +729,26 @@ public partial class MainWindow
         object sender,
         RoutedEventArgs e)
     {
-        LoadHistoryPage(
-            historyOffset - HistoryPageSize);
+        LoadHistoryPage(historyOffset - HistoryPageSize);
     }
 
     private void NextHistory(
         object sender,
         RoutedEventArgs e)
     {
-        LoadHistoryPage(
-            historyOffset + HistoryPageSize);
+        LoadHistoryPage(historyOffset + HistoryPageSize);
     }
 }
+
+// HISTORY PRESENTATION MODEL
+
+public sealed record HistoryEventDisplay(
+    string Timestamp,
+    string Category,
+    string Device,
+    string Details,
+    string Color,
+    string Background);
 
 // DISPLAY CONVERTER
 
