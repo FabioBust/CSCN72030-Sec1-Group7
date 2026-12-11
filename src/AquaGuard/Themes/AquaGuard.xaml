@@ -1,0 +1,17 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.MergedDictionaries>
+
+        <ResourceDictionary Source="AquaGuard.Colors.xaml"/>
+
+        <ResourceDictionary Source="AquaGuard.Typography.xaml"/>
+
+        <ResourceDictionary Source="AquaGuard.Dimensions.xaml"/>
+
+        <ResourceDictionary Source="AquaGuard.Controls.xaml"/>
+
+    </ResourceDictionary.MergedDictionaries>
+
+</ResourceDictionary>

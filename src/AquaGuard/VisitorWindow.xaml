@@ -1,24 +1,846 @@
 <Window x:Class="AquaGuard.VisitorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AquaGuard | Visitor Mode" Height="650" Width="800"
-        WindowStartupLocation="CenterScreen">
-    <StackPanel Margin="28">
-        <TextBlock Text="Visitor Mode" FontSize="24"/>
-        <Label Content="_Habitat" Target="{Binding ElementName=HabitatSelection}"/>
-        <ComboBox x:Name="HabitatSelection" DisplayMemberPath="Name" SelectionChanged="SelectHabitat"/>
-                <TextBlock Text="Simulated habitat camera" FontSize="18" Margin="0,16,0,8"/>
-        <Border Background="#10242C" Height="280">
-            <Grid>
-                <Image x:Name="CameraImage" Stretch="Uniform"/>
-                <TextBlock x:Name="CameraStatus" Foreground="White" HorizontalAlignment="Center"
-                           VerticalAlignment="Center" TextWrapping="Wrap" Margin="16"/>
-            </Grid>
+        xmlns:local="clr-namespace:AquaGuard"
+        Title="AquaGuard | Visitor Mode"
+        Width="1500"
+        Height="900"
+        MinWidth="1100"
+        MinHeight="650"
+        WindowState="Maximized"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AquaGuard.Brush.canvas}"
+        FontFamily="{DynamicResource AquaGuard.Font.Primary}"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+
+        <ResourceDictionary>
+
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/AquaGuard;component/Themes/AquaGuard.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <local:HabitatNameDisplayConverter
+                x:Key="HabitatNameConverter"/>
+
+            <Style x:Key="VisitorCard"
+                   TargetType="Border"
+                   BasedOn="{StaticResource AquaGuard.Card}">
+
+                <Setter Property="Padding" Value="16"/>
+
+            </Style>
+
+            <Style x:Key="VisitorPageTitle"
+                   TargetType="TextBlock"
+                   BasedOn="{StaticResource AquaGuard.Text.title}">
+
+                <Setter Property="Margin" Value="0,0,0,4"/>
+
+            </Style>
+
+            <Style x:Key="VisitorPageSubtitle"
+                   TargetType="TextBlock"
+                   BasedOn="{StaticResource AquaGuard.Text.caption}">
+
+                <Setter Property="Margin" Value="0,0,0,16"/>
+
+            </Style>
+
+        </ResourceDictionary>
+
+    </Window.Resources>
+
+    <Grid>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- SIDEBAR -->
+
+        <Border Grid.Column="0"
+                Background="{DynamicResource AquaGuard.Brush.nav}">
+
+            <DockPanel LastChildFill="True">
+
+                <!-- SIDEBAR FOOTER -->
+
+                <StackPanel DockPanel.Dock="Bottom"
+                            Margin="16,0,16,20">
+
+                    <Border Height="1"
+                            Background="{DynamicResource AquaGuard.Brush.navRaised}"
+                            Margin="0,0,0,16"/>
+
+                    <TextBlock Text="OPEN TO EVERYONE"
+                               Foreground="{DynamicResource AquaGuard.Brush.cyan}"
+                               FontSize="12"
+                               Margin="0,0,0,8"/>
+
+                    <TextBlock Text="Visitor mode"
+                               Foreground="White"
+                               FontSize="14"/>
+
+                    <TextBlock Text="No account required"
+                               Foreground="{DynamicResource AquaGuard.Brush.border}"
+                               FontSize="14"
+                               Margin="0,4,0,16"/>
+
+                    <Button Content="← Back to modes"
+                            Click="BackToLogin"
+                            Style="{StaticResource AquaGuard.Button.Navigation}"/>
+
+                </StackPanel>
+
+                <!-- SIDEBAR NAVIGATION -->
+
+                <StackPanel Margin="16,24,16,0">
+
+                    <TextBlock Text="AquaGuard"
+                               Foreground="White"
+                               FontSize="25"
+                               FontWeight="SemiBold"/>
+
+                    <TextBlock Text="OCEAN DISCOVERY"
+                               Foreground="{DynamicResource AquaGuard.Brush.cyan}"
+                               FontSize="12"
+                               Margin="0,8,0,24"/>
+
+                    <Button x:Name="ExplorerNav"
+                            Content="Habitat explorer"
+                            Tag="Selected"
+                            Click="OpenExplorer"
+                            Style="{StaticResource AquaGuard.Button.Navigation}"/>
+
+                    <Button x:Name="CameraNav"
+                            Content="Camera &amp; feeding"
+                            Click="OpenCamera"
+                            Style="{StaticResource AquaGuard.Button.Navigation}"/>
+
+                </StackPanel>
+
+            </DockPanel>
+
         </Border>
-        <TextBlock x:Name="FeedingStatus" Margin="0,8"/>
-        <Button x:Name="FeedButton" Content="Simulate $2.00 donation and feed" IsEnabled="False"
-                HorizontalAlignment="Left" Padding="8" Click="Feed"/>
-        <Button Content="_Back to mode selection" Click="BackToLogin"
-                HorizontalAlignment="Left" Padding="8" Margin="0,16,0,0"/>
-    </StackPanel>
+
+        <!-- MAIN WORKSPACE -->
+
+        <Grid Grid.Column="1">
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="54"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- HEADER -->
+
+            <Border Background="White"
+                    BorderBrush="{DynamicResource AquaGuard.Brush.border}"
+                    BorderThickness="0,0,0,1">
+
+                <Grid Margin="24,0">
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="AquaGuard / Visitor"
+                               FontSize="16"
+                               Foreground="{DynamicResource AquaGuard.Brush.muted}"
+                               VerticalAlignment="Center"/>
+
+                    <TextBlock x:Name="VisitorTagline"
+                               Grid.Column="1"
+                               Text="Discover. Learn. Care."
+                               FontSize="14"
+                               Foreground="{DynamicResource AquaGuard.Brush.muted}"
+                               VerticalAlignment="Center"/>
+
+                    <StackPanel x:Name="HabitatSelectorPanel"
+                                Grid.Column="1"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed">
+
+                        <Label Content="Selected habitat"
+                               Target="{Binding ElementName=HabitatSelection}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+
+                        <ComboBox x:Name="HabitatSelection"
+                                  Width="220"
+                                  MinHeight="40"
+                                  SelectionChanged="SelectHabitat"
+                                  AutomationProperties.Name="Selected habitat"
+                                  Style="{StaticResource AquaGuard.Input.ComboBox}">
+
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+
+                                    <TextBlock Text="{Binding Name, Converter={StaticResource HabitatNameConverter}}"
+                                               FontSize="16"/>
+
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+
+                        </ComboBox>
+
+                    </StackPanel>
+
+                </Grid>
+
+            </Border>
+
+            <!-- VISITOR PAGES -->
+
+            <Grid Grid.Row="1">
+
+                <!-- HABITAT EXPLORER -->
+
+                <Grid x:Name="ExplorerPage"
+                      Margin="20,16">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- WELCOME BANNER -->
+
+                    <Border CornerRadius="12"
+                            Padding="28,24"
+                            Margin="0,0,0,22">
+
+                        <Border.Background>
+
+                            <LinearGradientBrush StartPoint="0,0"
+                                                 EndPoint="1,0.65">
+
+                                <GradientStop Color="#082B40"
+                                              Offset="0"/>
+
+                                <GradientStop Color="#103F57"
+                                              Offset="0.65"/>
+
+                                <GradientStop Color="#006B9B"
+                                              Offset="1"/>
+
+                            </LinearGradientBrush>
+
+                        </Border.Background>
+
+                        <StackPanel>
+
+                            <TextBlock Text="WELCOME TO AQUAGUARD"
+                                       Foreground="{DynamicResource AquaGuard.Brush.cyan}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Margin="0,0,0,10"/>
+
+                            <TextBlock
+                                Text="A small window. An entire underwater world."
+                                Foreground="White"
+                                FontSize="34"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap"
+                                Margin="0,0,0,8"/>
+
+                            <TextBlock
+                                Text="Discover our aquatic habitats and experience the underwater world from anywhere."
+                                Foreground="#D5E8F0"
+                                FontSize="16"
+                                TextWrapping="Wrap"/>
+
+                        </StackPanel>
+
+                    </Border>
+
+                    <!-- COLLECTION HEADER -->
+
+                    <DockPanel Grid.Row="1"
+                               Margin="0,0,0,16">
+
+                        <Border DockPanel.Dock="Right"
+                                Background="{DynamicResource AquaGuard.Brush.infoBg}"
+                                CornerRadius="8"
+                                Padding="12,6"
+                                VerticalAlignment="Center">
+
+                            <TextBlock x:Name="HabitatCountText"
+                                       Foreground="{DynamicResource AquaGuard.Brush.info}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"/>
+
+                        </Border>
+
+                        <TextBlock Text="Explore our habitats"
+                                   Style="{StaticResource AquaGuard.Text.title}"
+                                   VerticalAlignment="Center"/>
+
+                    </DockPanel>
+
+                    <!-- DYNAMIC HABITAT COLLECTION -->
+
+                    <ScrollViewer Grid.Row="2"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+
+                        <ScrollViewer.Resources>
+
+                            <Style TargetType="ScrollBar"
+                                   BasedOn="{StaticResource AquaGuard.ScrollBar.Vertical}"/>
+
+                        </ScrollViewer.Resources>
+
+                        <StackPanel>
+
+                            <TextBlock x:Name="EmptyHabitatMessage"
+                                       Text="No habitats are currently available."
+                                       Style="{StaticResource AquaGuard.Text.body}"
+                                       Visibility="Collapsed"
+                                       Margin="0,12"/>
+
+                            <ItemsControl x:Name="HabitatCards">
+
+                                <ItemsControl.ItemsPanel>
+
+                                    <ItemsPanelTemplate>
+
+                                        <UniformGrid Columns="2"/>
+
+                                    </ItemsPanelTemplate>
+
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+
+                                    <DataTemplate>
+
+                                        <Border Style="{StaticResource VisitorCard}"
+                                                Margin="0,0,14,16">
+
+                                            <Grid>
+
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="*"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
+
+                                                <!-- HABITAT PHOTOGRAPH -->
+
+                                                <Border Height="240"
+                                                        CornerRadius="8"
+                                                        ClipToBounds="True"
+                                                        Background="{DynamicResource AquaGuard.Brush.nav}">
+
+                                                    <Grid>
+
+                                                        <TextBlock Text="Habitat preview unavailable"
+                                                                   Foreground="White"
+                                                                   FontSize="14"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+
+                                                        <Image Source="{Binding PreviewImage}"
+                                                               Stretch="UniformToFill"/>
+
+                                                    </Grid>
+
+                                                </Border>
+
+                                                <!-- HABITAT INFORMATION -->
+
+                                                <StackPanel Grid.Row="1"
+                                                            Margin="4,16,4,16">
+
+                                                    <TextBlock Text="{Binding Ecosystem}"
+                                                               Foreground="{DynamicResource AquaGuard.Brush.info}"
+                                                               FontSize="13"
+                                                               FontWeight="SemiBold"
+                                                               Margin="0,0,0,6"/>
+
+                                                    <TextBlock Text="{Binding Name}"
+                                                               Style="{StaticResource AquaGuard.Text.title}"
+                                                               Margin="0,0,0,8"/>
+
+                                                    <TextBlock Text="{Binding Description}"
+                                                               Style="{StaticResource AquaGuard.Text.body}"
+                                                               Foreground="{DynamicResource AquaGuard.Brush.muted}"
+                                                               MinHeight="44"
+                                                               TextWrapping="Wrap"/>
+
+                                                </StackPanel>
+
+                                                <!-- EXPLORE ACTION -->
+
+                                                <Button Grid.Row="2"
+                                                        Content="Explore habitat →"
+                                                        Click="ExploreHabitat"
+                                                        CommandParameter="{Binding Habitat}"
+                                                        HorizontalAlignment="Left"
+                                                        MinWidth="180"
+                                                        Margin="4,0,0,4"
+                                                        Style="{StaticResource AquaGuard.Button.Primary}"/>
+
+                                            </Grid>
+
+                                        </Border>
+
+                                    </DataTemplate>
+
+                                </ItemsControl.ItemTemplate>
+
+                            </ItemsControl>
+
+                        </StackPanel>
+
+                    </ScrollViewer>
+
+                </Grid>
+
+                <!-- CAMERA AND FEEDING PAGE -->
+
+                <Grid x:Name="CameraPage"
+                      Visibility="Collapsed"
+                      Margin="20,16">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- PAGE HEADING -->
+
+                    <StackPanel>
+
+                        <TextBlock Text="Camera &amp; feeding"
+                                   Style="{StaticResource VisitorPageTitle}"/>
+
+                        <TextBlock Text="Experience the underwater world and take part in simulated habitat feeding."
+                                   Style="{StaticResource VisitorPageSubtitle}"/>
+
+                    </StackPanel>
+
+                    <!-- CAMERA AND FEEDING CARDS -->
+
+                    <Grid Grid.Row="1">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="330"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- CAMERA CARD -->
+
+                        <Border Grid.Column="0"
+                                Style="{StaticResource VisitorCard}">
+
+                            <Grid>
+
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- CAMERA HEADER -->
+
+                                <DockPanel Margin="0,0,0,14">
+
+                                    <Border DockPanel.Dock="Right"
+                                            Background="{DynamicResource AquaGuard.Brush.infoBg}"
+                                            CornerRadius="6"
+                                            Padding="10,6"
+                                            VerticalAlignment="Center">
+
+                                        <StackPanel Orientation="Horizontal">
+
+                                            <Ellipse Width="7"
+                                                     Height="7"
+                                                     Fill="{DynamicResource AquaGuard.Brush.info}"
+                                                     VerticalAlignment="Center"
+                                                     Margin="0,0,7,0"/>
+
+                                            <TextBlock Text="SIMULATED CAMERA"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.info}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                    <StackPanel>
+
+                                        <TextBlock x:Name="CameraHabitatTitle"
+                                                   Text="Habitat"
+                                                   Style="{StaticResource AquaGuard.Text.section}"/>
+
+                                        <TextBlock Text="Underwater camera view"
+                                                   Style="{StaticResource AquaGuard.Text.caption}"
+                                                   Margin="0,4,0,0"/>
+
+                                    </StackPanel>
+
+                                </DockPanel>
+
+                                <!-- ANIMATED CAMERA PREVIEW -->
+
+                                <Border Grid.Row="1"
+                                        Background="#071D2B"
+                                        CornerRadius="8"
+                                        ClipToBounds="True">
+
+                                    <Grid ClipToBounds="True">
+
+                                        <Image x:Name="CameraImage"
+                                               Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                                        <TextBlock x:Name="CameraStatus"
+                                                   Text="Camera unavailable."
+                                                   Foreground="White"
+                                                   FontSize="16"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   Margin="20"/>
+
+                                        <!-- CAMERA OVERLAY -->
+
+                                        <Border Background="#C0082B40"
+                                                CornerRadius="6"
+                                                Padding="10,7"
+                                                Margin="12"
+                                                VerticalAlignment="Top"
+                                                HorizontalAlignment="Left">
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <Path Width="18"
+                                                      Height="14"
+                                                      Stretch="Uniform"
+                                                      Stroke="White"
+                                                      StrokeThickness="1.5"
+                                                      StrokeLineJoin="Round"
+                                                      VerticalAlignment="Center"
+                                                      Margin="0,0,8,0"
+                                                      Data="M 1,2 L 13,2 L 13,12 L 1,12 Z M 13,5 L 19,2 L 19,12 L 13,9"/>
+
+                                                <TextBlock x:Name="CameraOverlayName"
+                                                           Text="Habitat camera"
+                                                           Foreground="White"
+                                                           FontSize="13"
+                                                           FontWeight="SemiBold"/>
+
+                                            </StackPanel>
+
+                                        </Border>
+
+                                    </Grid>
+
+                                </Border>
+
+                                <!-- CAMERA FOOTER -->
+
+                                <Grid Grid.Row="2"
+                                      Margin="0,14,0,0">
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel VerticalAlignment="Center">
+
+                                        <TextBlock Text="Simulated camera preview"
+                                                   Style="{StaticResource AquaGuard.Text.label}"
+                                                   FontSize="14"/>
+
+                                        <TextBlock Text="This is not a live stream."
+                                                   Style="{StaticResource AquaGuard.Text.caption}"
+                                                   Margin="0,3,0,0"/>
+
+                                    </StackPanel>
+
+                                    <Button Grid.Column="1"
+                                            Content="← Habitat explorer"
+                                            Click="OpenExplorer"
+                                            Margin="12,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource AquaGuard.Button.Secondary}"/>
+
+                                </Grid>
+
+                            </Grid>
+
+                        </Border>
+
+                        <!-- FEEDING PANEL -->
+
+                        <Border Grid.Column="2"
+                                Style="{StaticResource VisitorCard}"
+                                Padding="18">
+
+                            <Grid>
+
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- FEEDING INFORMATION -->
+
+                                <StackPanel>
+
+                                    <TextBlock Text="Feed the habitat"
+                                               Style="{StaticResource AquaGuard.Text.section}"
+                                               Margin="0,0,0,5"/>
+
+                                    <TextBlock Text="Take part in a simulated feeding experience."
+                                               Style="{StaticResource AquaGuard.Text.caption}"
+                                               TextWrapping="Wrap"
+                                               Margin="0,0,0,16"/>
+
+                                    <!-- DONATION AMOUNT -->
+
+                                    <Border Background="{DynamicResource AquaGuard.Brush.infoBg}"
+                                            CornerRadius="8"
+                                            Padding="14">
+
+                                        <StackPanel>
+
+                                            <TextBlock Text="SIMULATED DONATION"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.info}"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"/>
+
+                                            <StackPanel Orientation="Horizontal"
+                                                        Margin="0,6,0,4">
+
+                                                <TextBlock Text="CAD"
+                                                           FontSize="16"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AquaGuard.Brush.ink}"
+                                                           VerticalAlignment="Bottom"
+                                                           Margin="0,0,7,5"/>
+
+                                                <TextBlock Text="$2.00"
+                                                           FontSize="34"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AquaGuard.Brush.ink}"/>
+
+                                            </StackPanel>
+
+                                            <TextBlock Text="One simulated feeding"
+                                                       Style="{StaticResource AquaGuard.Text.caption}"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                    <!-- FEEDING RULES -->
+
+                                    <TextBlock Text="Feeding guidelines"
+                                               Style="{StaticResource AquaGuard.Text.label}"
+                                               Margin="0,18,0,12"/>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,0,0,12">
+
+                                        <Grid Width="26"
+                                              Height="24"
+                                              Margin="0,0,10,0">
+
+                                            <Path Stroke="{DynamicResource AquaGuard.Brush.info}"
+                                                  StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  Stretch="Uniform"
+                                                  Width="20"
+                                                  Height="20"
+                                                  Data="M 12,2 A 10,10 0 1 1 11.99,2 Z M 12,6 L 12,12 L 16,14"/>
+
+                                        </Grid>
+
+                                        <StackPanel>
+
+                                            <TextBlock Text="8-second interval"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.ink}"/>
+
+                                            <TextBlock Text="Between simulated feedings"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.muted}"/>
+
+                                        </StackPanel>
+
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,0,0,12">
+
+                                        <Grid Width="26"
+                                              Height="24"
+                                              Margin="0,0,10,0">
+
+                                            <Path Stroke="{DynamicResource AquaGuard.Brush.info}"
+                                                  StrokeThickness="1.7"
+                                                  StrokeLineJoin="Round"
+                                                  Stretch="Uniform"
+                                                  Width="20"
+                                                  Height="20"
+                                                  Data="M 2,5 L 20,5 L 20,21 L 2,21 Z M 6,1 L 6,8 M 16,1 L 16,8 M 2,10 L 20,10 M 7,15 L 15,15"/>
+
+                                        </Grid>
+
+                                        <StackPanel>
+
+                                            <TextBlock Text="20 feedings maximum"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.ink}"/>
+
+                                            <TextBlock Text="Within a rolling 24-hour period"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.muted}"/>
+
+                                        </StackPanel>
+
+                                    </StackPanel>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,0,0,8">
+
+                                        <Grid Width="26"
+                                              Height="24"
+                                              Margin="0,0,10,0">
+
+                                            <Path Stroke="{DynamicResource AquaGuard.Brush.info}"
+                                                  StrokeThickness="1.7"
+                                                  StrokeLineJoin="Round"
+                                                  Stretch="Uniform"
+                                                  Width="20"
+                                                  Height="20"
+                                                  Data="M 12,2 L 21,6 L 21,12 C 21,17 17,20 12,23 C 7,20 3,17 3,12 L 3,6 Z M 7,12 L 10,15 L 17,8"/>
+
+                                        </Grid>
+
+                                        <StackPanel>
+
+                                            <TextBlock Text="Staff-controlled dispenser"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.ink}"/>
+
+                                            <TextBlock Text="The dispenser must be enabled"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.muted}"/>
+
+                                        </StackPanel>
+
+                                    </StackPanel>
+
+                                </StackPanel>
+
+                                <!-- FEEDING STATUS AND ACTION -->
+
+                                <StackPanel Grid.Row="2">
+
+                                    <Border Height="1"
+                                            Background="{DynamicResource AquaGuard.Brush.border}"
+                                            Margin="0,8,0,14"/>
+
+                                    <TextBlock Text="Feeding availability"
+                                               Style="{StaticResource AquaGuard.Text.label}"
+                                               FontSize="14"
+                                               Margin="0,0,0,8"/>
+
+                                    <Border x:Name="FeedingAvailabilityCard"
+                                            Background="{DynamicResource AquaGuard.Brush.infoBg}"
+                                            CornerRadius="8"
+                                            Padding="12"
+                                            Margin="0,0,12,12">
+
+                                        <StackPanel>
+
+                                            <StackPanel Orientation="Horizontal">
+
+                                                <Ellipse x:Name="FeedingStatusDot"
+                                                         Width="8"
+                                                         Height="8"
+                                                         Fill="{DynamicResource AquaGuard.Brush.info}"
+                                                         VerticalAlignment="Center"
+                                                         Margin="0,0,8,0"/>
+
+                                                <TextBlock x:Name="FeedingAvailabilityText"
+                                                           Text="Checking availability"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AquaGuard.Brush.info}"/>
+
+                                            </StackPanel>
+
+                                            <TextBlock x:Name="FeedingStatus"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource AquaGuard.Brush.muted}"
+                                                       AutomationProperties.LiveSetting="Polite"
+                                                       Margin="0,6,0,0"/>
+
+                                            <ProgressBar x:Name="CooldownProgress"
+                                                         Minimum="0"
+                                                         Maximum="8"
+                                                         Value="0"
+                                                         Height="5"
+                                                         Margin="0,10,0,0"
+                                                         Foreground="{DynamicResource AquaGuard.Brush.primary}"
+                                                         Background="{DynamicResource AquaGuard.Brush.border}"
+                                                         Visibility="Collapsed"/>
+
+                                        </StackPanel>
+
+                                    </Border>
+
+                                    <Button x:Name="FeedButton"
+                                            Content="Simulate donation &amp; feed"
+                                            IsEnabled="False"
+                                            HorizontalAlignment="Stretch"
+                                            FontSize="14"
+                                            MinHeight="44"
+                                            Click="Feed"
+                                            Style="{StaticResource AquaGuard.Button.Primary}"/>
+
+                                    <TextBlock Text="No real payment is processed."
+                                               Style="{StaticResource AquaGuard.Text.caption}"
+                                               FontSize="12"
+                                               TextAlignment="Center"
+                                               Margin="0,10,0,0"/>
+
+                                </StackPanel>
+
+                            </Grid>
+
+                        </Border>
+
+                    </Grid>
+
+                </Grid>
+
+            </Grid>
+
+        </Grid>
+
+    </Grid>
+
 </Window>

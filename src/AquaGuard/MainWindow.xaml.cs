@@ -1,15 +1,17 @@
 
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using System.Collections.Generic;
 using AquaGuard.Core;
 using AquaGuard.Data;
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
 using Microsoft.Data.Sqlite;
-using System.IO;
 
 namespace AquaGuard;
 
@@ -36,13 +38,17 @@ public partial class MainWindow : Window
         authentication.RequireStaff();
 
         this.hub = hub;
-        this.returnToLogin = returnToLogin;
         this.logger = logger;
+        this.returnToLogin = returnToLogin;
 
         InitializeComponent();
 
+        InitializeEquipmentPanel();
+
         SensorStatus.Text = sourceError ??
-            (hub.Habitats.Count == 0 ? "No Data" : "");
+            (hub.Habitats.Count == 0
+                ? "No habitats configured."
+                : "");
 
         HabitatSelection.ItemsSource = hub.Habitats;
 
@@ -51,11 +57,14 @@ public partial class MainWindow : Window
 
         UpdateSelection();
 
+        InitializePages();
+
         refresh.Tick += (_, _) => ShowReadings();
 
         Loaded += (_, _) =>
         {
             ShowReadings();
+
             refresh.Start();
         };
 
@@ -70,6 +79,8 @@ public partial class MainWindow : Window
     private void ShowReadings()
     {
         latestReadings = hub.PollHabitatSensors();
+
+        RecordReadingFreshness();
 
         ShowSelectedReadings();
 
@@ -87,72 +98,90 @@ public partial class MainWindow : Window
             hub.AlarmLoggingFailed
                 ? "Alarm history is waiting for SQLite storage."
                 : ""
-
         }.Where(message => message.Length > 0));
     }
 
     private void ShowSelectedReadings()
     {
-        SensorReadings.ItemsSource = latestReadings
-            .Where(r => r.HabitatId ==
+        SensorReadings.ItemsSource =
+            GetOrderedReadingsForSelectedHabitat();
+
+        ActiveAlarms.ItemsSource = hub.ActiveAlerts
+            .Where(alert =>
+                alert.HabitatId ==
                 SelectedHabitat?.HabitatId)
+
+            .OrderByDescending(alert =>
+                alert.Severity ==
+                EnvironmentalSeverity.Critical)
+
+            .ThenByDescending(alert =>
+                alert.Timestamp)
+
             .ToList();
 
-        var alarms = hub.ActiveAlerts
-            .Where(alert => alert.HabitatId ==
-                SelectedHabitat?.HabitatId)
-            .Select(alert =>
-                $"{alert.HabitatId} / {alert.DeviceId} — " +
-                $"{alert.Severity} at " +
-                $"{alert.Timestamp:yyyy-MM-dd HH:mm:ss} UTC")
-            .ToList();
+        UpdatePageSummaries();
 
-        ActiveAlarms.ItemsSource =
-            alarms.Count == 0
-                ? ["No active alarms."]
-                : alarms;
+        RefreshEquipmentPanel();
     }
 
     // HABITAT SELECTION
 
     private void SelectHabitat(
-        object sender, RoutedEventArgs e)
+        object sender,
+        SelectionChangedEventArgs e)
     {
+        if (SensorReadings is null ||
+            ActiveAlarms is null ||
+            ThresholdEditor is null ||
+            HeaterTarget is null ||
+            CommandFeedback is null)
+        {
+            return;
+        }
+
         UpdateSelection();
+
+        if (HistoryPage is not null &&
+            HistoryPage.Visibility ==
+            Visibility.Visible)
+        {
+            ResetHistory();
+        }
     }
 
     private void UpdateSelection()
     {
         ShowSelectedReadings();
 
-        HistoryButton.IsEnabled =
-            SelectedHabitat is not null;
-
-        // Heater and chiller
-
         var heater = SelectedHabitat?.Equipment
             .OfType<HeaterChiller>()
             .SingleOrDefault();
 
         HeaterTarget.Text =
-            heater?.TargetTemperature?.ToString("0.0") ?? "";
+            heater?.TargetTemperature?
+                .ToString(
+                    "0.0",
+                    CultureInfo.CurrentCulture)
+            ?? "";
 
-        HeaterTarget.IsEnabled = heater is not null;
+        HeaterTarget.IsEnabled =
+            heater is not null;
 
-        // Food dispenser
+        HeaterApply.IsEnabled =
+            heater is not null;
 
         var feeder = SelectedHabitat?.Equipment
             .OfType<FoodDispenser>()
             .SingleOrDefault();
 
-        FeederToggle.IsEnabled = feeder is not null;
+        FeederToggle.IsEnabled =
+            feeder is not null;
 
         FeederToggle.Content =
             feeder?.IsEnabled == true
-                ? "_Disable food dispenser"
-                : "_Enable food dispenser";
-
-        // Circulation pump
+                ? "Disable food dispenser"
+                : "Enable food dispenser";
 
         var pump = SelectedHabitat?.Equipment
             .OfType<CirculationPump>()
@@ -170,28 +199,27 @@ public partial class MainWindow : Window
 
         PumpSpeed.Text =
             pump?.SpeedPercentage
-                .ToString(CultureInfo.CurrentCulture) ?? "";
-
-        // Filter system
+                .ToString(CultureInfo.CurrentCulture)
+            ?? "";
 
         var filter = SelectedHabitat?.Equipment
             .OfType<FilterSystem>()
             .SingleOrDefault();
 
-        FilterToggle.IsEnabled = filter is not null;
+        FilterToggle.IsEnabled =
+            filter is not null;
 
         FilterToggle.Content =
             filter?.IsOn == true
                 ? "Turn filter off"
                 : "Turn filter on";
 
-        // Aerator
-
         var aerator = SelectedHabitat?.Equipment
             .OfType<Aerator>()
             .SingleOrDefault();
 
-        AeratorToggle.IsEnabled = aerator is not null;
+        AeratorToggle.IsEnabled =
+            aerator is not null;
 
         AeratorToggle.Content =
             aerator?.IsOn == true
@@ -204,19 +232,69 @@ public partial class MainWindow : Window
 
         AeratorOutput.Text =
             aerator?.OutputPercentage
-                .ToString(CultureInfo.CurrentCulture) ?? "";
+                .ToString(CultureInfo.CurrentCulture)
+            ?? "";
 
-        CommandFeedback.Text = "";
+        SetEquipmentFeedback("", null);
 
-        // Update threshold configuration
+        ThresholdEditor.LoadHabitat(hub, SelectedHabitat);
 
-        UpdateThresholdSensors();
+        UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
+    }
+
+    // STAFF NAVIGATION
+
+    private void NavigateDashboard(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(0);
+    }
+
+    private void OpenHabitatClick(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(1);
+    }
+
+    private void OpenEquipmentClick(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(2);
+
+        RefreshEquipmentPanel();
+    }
+
+    private void OpenAlarmsClick(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(3);
+    }
+
+    private void OpenThresholdsClick(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(4);
+    }
+
+    private void ShowHistory(
+        object sender,
+        RoutedEventArgs e)
+    {
+        ShowStaffPage(5);
     }
 
     // HEATER CONTROL
 
     private void ApplyTarget(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         if (SelectedHabitat is not { } habitat ||
             habitat.Equipment.OfType<HeaterChiller>()
@@ -240,6 +318,7 @@ public partial class MainWindow : Window
             out decimal target))
         {
             ShowInvalidTarget(input);
+
             return;
         }
 
@@ -251,8 +330,18 @@ public partial class MainWindow : Window
                 target,
                 logger);
 
-            CommandFeedback.Text =
-                $"{heater.Name} target: {target:0.0} °C.";
+            HeaterTarget.Text =
+                target.ToString(
+                    "0.0",
+                    CultureInfo.CurrentCulture);
+
+            SetEquipmentFeedback(
+                $"{heater.Name} target: {target:0.0} °C.",
+                true);
+
+            UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -260,23 +349,28 @@ public partial class MainWindow : Window
         }
         catch (SqliteException)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Could not log the {heater.Name} change. " +
-                "The previous setting was kept.";
+                "The previous setting was kept.",
+                false);
+
+            RefreshEquipmentPanel();
         }
     }
 
     private void ShowInvalidTarget(string input)
     {
-        CommandFeedback.Text =
+        SetEquipmentFeedback(
             $"Invalid heater/chiller target “{input}”. " +
-            "Enter 15.0–32.0 °C in 0.5 °C increments.";
+            "Enter 15.0–32.0 °C in 0.5 °C increments.",
+            false);
     }
 
-    // FOOD DISPENSER CONTROL
+    // FOOD DISPENSER
 
     private void ToggleFeeder(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         if (SelectedHabitat is not { } habitat ||
             habitat.Equipment.OfType<FoodDispenser>()
@@ -297,39 +391,37 @@ public partial class MainWindow : Window
 
         FeederToggle.Content =
             feeder.IsEnabled
-                ? "_Disable food dispenser"
-                : "_Enable food dispenser";
+                ? "Disable food dispenser"
+                : "Enable food dispenser";
 
-        CommandFeedback.Text =
+        SetEquipmentFeedback(
             $"{feeder.Name}: " +
-            $"{(feeder.IsEnabled ? "enabled" : "disabled")}.";
+            $"{(feeder.IsEnabled ? "enabled" : "disabled")}.",
+            true);
+
+        UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
-    // NAVIGATION
+    // MODE SELECTION
 
     private void BackToLogin(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
+        refresh.Stop();
+
         returnToLogin();
+
         Close();
     }
 
-    private void ShowHistory(
-        object sender, RoutedEventArgs e)
-    {
-        if (SelectedHabitat is { } habitat)
-        {
-            new HabitatHistoryWindow(hub, habitat)
-            {
-                Owner = this
-            }.ShowDialog();
-        }
-    }
-
-    // CIRCULATION PUMP CONTROL
+    // CIRCULATION PUMP
 
     private void TogglePump(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         if (SelectedHabitat is not { } habitat ||
             habitat.Equipment.OfType<CirculationPump>()
@@ -353,25 +445,56 @@ public partial class MainWindow : Window
                 ? "Turn pump off"
                 : "Turn pump on";
 
-        CommandFeedback.Text =
-            $"{pump.Name}: {(pump.IsOn ? "on" : "off")}.";
+        PumpSpeed.Text =
+            pump.SpeedPercentage
+                .ToString(
+                    CultureInfo.CurrentCulture);
+
+        SetEquipmentFeedback(
+            $"{pump.Name}: " +
+            $"{(pump.IsOn ? "on" : "off")}.",
+            true);
+
+        UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     private void ApplyPumpSpeed(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
-        ApplyPercentage(
-            SelectedHabitat?.Equipment
-                .OfType<CirculationPump>()
-                .SingleOrDefault(),
-            "speed",
-            PumpSpeed.Text);
+        var pump = SelectedHabitat?.Equipment
+            .OfType<CirculationPump>()
+            .SingleOrDefault();
+
+        if (ApplyPercentage(
+                pump,
+                "speed",
+                PumpSpeed.Text)
+            && pump is not null)
+        {
+            PumpSpeed.Text =
+                pump.SpeedPercentage
+                    .ToString(
+                        CultureInfo.CurrentCulture);
+
+            PumpToggle.Content =
+                pump.IsOn
+                    ? "Turn pump off"
+                    : "Turn pump on";
+
+            UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
+        }
     }
 
-    // FILTER SYSTEM CONTROL
+    // FILTER
 
     private void ToggleFilter(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         if (SelectedHabitat is not { } habitat ||
             habitat.Equipment.OfType<FilterSystem>()
@@ -395,14 +518,21 @@ public partial class MainWindow : Window
                 ? "Turn filter off"
                 : "Turn filter on";
 
-        CommandFeedback.Text =
-            $"{filter.Name}: {(filter.IsOn ? "on" : "off")}.";
+        SetEquipmentFeedback(
+            $"{filter.Name}: " +
+            $"{(filter.IsOn ? "on" : "off")}.",
+            true);
+
+        UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
-    // AERATOR CONTROL
+    // AERATOR
 
     private void ToggleAerator(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         if (SelectedHabitat is not { } habitat ||
             habitat.Equipment.OfType<Aerator>()
@@ -428,25 +558,32 @@ public partial class MainWindow : Window
 
         AeratorOutput.Text =
             aerator.OutputPercentage
-                .ToString(CultureInfo.CurrentCulture);
+                .ToString(
+                    CultureInfo.CurrentCulture);
 
-        CommandFeedback.Text =
-            $"{aerator.Name}: {(aerator.IsOn ? "on" : "off")}.";
+        SetEquipmentFeedback(
+            $"{aerator.Name}: " +
+            $"{(aerator.IsOn ? "on" : "off")}.",
+            true);
+
+        UpdateEquipmentPresentation();
+
+        RefreshEquipmentPanel();
     }
 
     private void ApplyAeratorOutput(
-        object sender, RoutedEventArgs e)
+        object sender,
+        RoutedEventArgs e)
     {
         var aerator = SelectedHabitat?.Equipment
             .OfType<Aerator>()
             .SingleOrDefault();
 
-        ApplyPercentage(
-            aerator,
-            "output",
-            AeratorOutput.Text);
-
-        if (aerator is not null)
+        if (ApplyPercentage(
+                aerator,
+                "output",
+                AeratorOutput.Text)
+            && aerator is not null)
         {
             AeratorToggle.Content =
                 aerator.IsOn
@@ -455,21 +592,24 @@ public partial class MainWindow : Window
 
             AeratorOutput.Text =
                 aerator.OutputPercentage
-                    .ToString(CultureInfo.CurrentCulture);
+                    .ToString(
+                        CultureInfo.CurrentCulture);
+
+            UpdateEquipmentPresentation();
+
+            RefreshEquipmentPanel();
         }
     }
 
-    // EQUIPMENT PERCENTAGE VALIDATION
+    // EQUIPMENT PERCENTAGES
 
-    private void ApplyPercentage(
+    private bool ApplyPercentage(
         IDevice? device,
         string setting,
         string input)
     {
         if (device is null)
-        {
-            return;
-        }
+            return false;
 
         if (!int.TryParse(
                 input,
@@ -478,23 +618,29 @@ public partial class MainWindow : Window
                 out int percentage)
             || percentage is < 0 or > 100)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Invalid {device.Name} {setting} “{input}”. " +
-                "Enter a whole number from 0 to 100.";
+                "Enter a whole number from 0 to 100.",
+                false);
 
-            return;
+            return false;
         }
 
-        if (TryApplyLoggedChange(
+        if (!TryApplyLoggedChange(
             device.Name,
             () => hub.SetEquipmentPercentage(
                 device.HabitatId,
                 device.DeviceId,
                 percentage)))
         {
-            CommandFeedback.Text =
-                $"{device.Name} {setting}: {percentage}%.";
+            return false;
         }
+
+        SetEquipmentFeedback(
+            $"{device.Name} {setting}: {percentage}%.",
+            true);
+
+        return true;
     }
 
     // SQLITE EQUIPMENT LOGGING
@@ -506,195 +652,19 @@ public partial class MainWindow : Window
         try
         {
             apply();
+
             return true;
         }
         catch (SqliteException)
         {
-            CommandFeedback.Text =
+            SetEquipmentFeedback(
                 $"Could not log the {deviceName} change. " +
-                "The previous setting was kept.";
+                "The previous setting was kept.",
+                false);
+
+            RefreshEquipmentPanel();
 
             return false;
-        }
-    }
-
-    // SENSOR THRESHOLD CONFIGURATION
-
-    private void UpdateThresholdSensors()
-    {
-        if (ThresholdSensorSelection == null)
-        {
-            return;
-        }
-
-        ThresholdSensorSelection.ItemsSource =
-            SelectedHabitat?.Sensors;
-
-        ThresholdSensorSelection.SelectedIndex =
-            SelectedHabitat?.Sensors.Any() == true
-                ? 0
-                : -1;
-
-        LoadSensorThresholds();
-    }
-
-    private void SelectThresholdSensor(
-        object sender, SelectionChangedEventArgs e)
-    {
-        LoadSensorThresholds();
-    }
-
-    private void LoadSensorThresholds()
-    {
-        // Prevent errors during window initialization
-
-        if (ThresholdSensorSelection == null ||
-            ApplyThresholdButton == null ||
-            WarningLowInput == null ||
-            NormalLowInput == null ||
-            NormalHighInput == null ||
-            WarningHighInput == null ||
-            ThresholdFeedback == null)
-        {
-            return;
-        }
-
-        ApplyThresholdButton.IsEnabled = false;
-
-        WarningLowInput.Text = "";
-        NormalLowInput.Text = "";
-        NormalHighInput.Text = "";
-        WarningHighInput.Text = "";
-        ThresholdFeedback.Text = "";
-
-        if (SelectedHabitat is not { } habitat ||
-            ThresholdSensorSelection.SelectedItem
-                is not IDevice sensor)
-        {
-            return;
-        }
-
-        var thresholds = hub.GetSensorThresholds(
-            habitat.HabitatId,
-            sensor.DeviceId);
-
-        ApplyThresholdButton.IsEnabled = true;
-
-        if (thresholds is null)
-        {
-            ThresholdFeedback.Text =
-                "No thresholds configured for this sensor.";
-
-            return;
-        }
-
-        WarningLowInput.Text =
-            thresholds.WarningLow.ToString(
-                CultureInfo.CurrentCulture);
-
-        NormalLowInput.Text =
-            thresholds.NormalLow.ToString(
-                CultureInfo.CurrentCulture);
-
-        NormalHighInput.Text =
-            thresholds.NormalHigh.ToString(
-                CultureInfo.CurrentCulture);
-
-        WarningHighInput.Text =
-            thresholds.WarningHigh.ToString(
-                CultureInfo.CurrentCulture);
-    }
-
-    private void ApplyThresholds(
-        object sender, RoutedEventArgs e)
-    {
-        if (SelectedHabitat is not { } habitat ||
-            ThresholdSensorSelection.SelectedItem
-                is not IDevice sensor)
-        {
-            return;
-        }
-
-        // Validate numeric input
-
-        if (!double.TryParse(
-                WarningLowInput.Text,
-                out double warningLow) ||
-
-            !double.TryParse(
-                NormalLowInput.Text,
-                out double normalLow) ||
-
-            !double.TryParse(
-                NormalHighInput.Text,
-                out double normalHigh) ||
-
-            !double.TryParse(
-                WarningHighInput.Text,
-                out double warningHigh))
-        {
-            ThresholdFeedback.Text =
-                "Please enter valid numbers in all four fields.";
-
-            return;
-        }
-
-        // Reject NaN and infinity
-
-        if (!double.IsFinite(warningLow) ||
-            !double.IsFinite(normalLow) ||
-            !double.IsFinite(normalHigh) ||
-            !double.IsFinite(warningHigh))
-        {
-            ThresholdFeedback.Text =
-                "Threshold values must be finite numbers.";
-
-            return;
-        }
-
-        // Create the threshold configuration
-
-        var thresholds = new SensorThresholds
-        {
-            WarningLow = warningLow,
-            NormalLow = normalLow,
-            NormalHigh = normalHigh,
-            WarningHigh = warningHigh
-        };
-
-        try
-        {
-            hub.SetSensorThresholds(
-                habitat.HabitatId,
-                sensor.DeviceId,
-                thresholds);
-
-            ThresholdFeedback.Text =
-                $"Thresholds updated for {sensor.Name}.";
-        }
-        catch (ArgumentException)
-        {
-            ThresholdFeedback.Text =
-                "Invalid thresholds. " +
-                "Values must be in ascending order.";
-        }
-        catch (UnauthorizedAccessException)
-        {
-            ThresholdFeedback.Text =
-                "Access denied. Check staff permissions and file access.";
-        }
-        catch (IOException)
-        {
-            ThresholdFeedback.Text =
-                "Could not save thresholds. Previous settings were kept.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            ThresholdFeedback.Text = ex.Message;
-        }
-        catch (KeyNotFoundException ex)
-        {
-            ThresholdFeedback.Text = ex.Message;
         }
     }
 }

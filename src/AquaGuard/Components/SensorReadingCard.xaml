@@ -1,0 +1,196 @@
+﻿<UserControl x:Class="AquaGuard.Components.SensorReadingCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="130">
+
+    <Border Padding="12"
+            CornerRadius="12"
+            BorderThickness="1"
+            Background="{StaticResource AquaGuard.Brush.surface}">
+
+        <Border.Style>
+            <Style TargetType="Border">
+
+                <Setter Property="BorderBrush"
+                        Value="{StaticResource AquaGuard.Brush.border}"/>
+
+                <Style.Triggers>
+
+                    <DataTrigger Binding="{Binding Classification}"
+                                 Value="Critical">
+
+                        <Setter Property="BorderBrush"
+                                Value="{StaticResource AquaGuard.Brush.critical}"/>
+
+                    </DataTrigger>
+
+                    <DataTrigger Binding="{Binding Classification}"
+                                 Value="Warning">
+
+                        <Setter Property="BorderBrush"
+                                Value="{StaticResource AquaGuard.Brush.warning}"/>
+
+                    </DataTrigger>
+
+                </Style.Triggers>
+
+            </Style>
+        </Border.Style>
+
+        <StackPanel>
+
+            <TextBlock x:Name="SensorNameText"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource AquaGuard.Brush.ink}"
+                       TextWrapping="Wrap"
+                       Margin="0,0,0,8"/>
+
+            <WrapPanel Margin="0,0,0,8">
+
+                <TextBlock
+                    Text="{Binding Value, StringFormat={}{0:F1}, TargetNullValue=—}"
+                    FontSize="32"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource AquaGuard.Brush.ink}"/>
+
+                <TextBlock Text="{Binding Unit}"
+                           FontSize="14"
+                           Foreground="{StaticResource AquaGuard.Brush.muted}"
+                           VerticalAlignment="Center"
+                           Margin="6,0,0,0"/>
+
+            </WrapPanel>
+
+            <!-- Status badge -->
+
+            <Border HorizontalAlignment="Left"
+                    CornerRadius="8"
+                    Padding="8,4"
+                    Margin="0,0,0,8">
+
+                <Border.Style>
+                    <Style TargetType="Border">
+
+                        <Setter Property="Background"
+                                Value="{StaticResource AquaGuard.Brush.infoBg}"/>
+
+                        <Style.Triggers>
+
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Normal">
+
+                                <Setter Property="Background"
+                                        Value="{StaticResource AquaGuard.Brush.normalBg}"/>
+
+                            </DataTrigger>
+
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Warning">
+
+                                <Setter Property="Background"
+                                        Value="{StaticResource AquaGuard.Brush.warningBg}"/>
+
+                            </DataTrigger>
+
+                            <DataTrigger Binding="{Binding Classification}"
+                                         Value="Critical">
+
+                                <Setter Property="Background"
+                                        Value="{StaticResource AquaGuard.Brush.criticalBg}"/>
+
+                            </DataTrigger>
+
+                            <DataTrigger Binding="{Binding Value}"
+                                         Value="{x:Null}">
+
+                                <Setter Property="Background"
+                                        Value="{StaticResource AquaGuard.Brush.disabled}"/>
+
+                            </DataTrigger>
+
+                        </Style.Triggers>
+
+                    </Style>
+                </Border.Style>
+
+                <TextBlock FontSize="14"
+                           FontWeight="SemiBold">
+
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+
+                            <Setter Property="Text"
+                                    Value="Unconfigured"/>
+
+                            <Setter Property="Foreground"
+                                    Value="{StaticResource AquaGuard.Brush.info}"/>
+
+                            <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Normal">
+
+                                    <Setter Property="Text"
+                                            Value="Normal"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="{StaticResource AquaGuard.Brush.normal}"/>
+
+                                </DataTrigger>
+
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Warning">
+
+                                    <Setter Property="Text"
+                                            Value="Warning"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="{StaticResource AquaGuard.Brush.warning}"/>
+
+                                </DataTrigger>
+
+                                <DataTrigger Binding="{Binding Classification}"
+                                             Value="Critical">
+
+                                    <Setter Property="Text"
+                                            Value="Critical"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="{StaticResource AquaGuard.Brush.critical}"/>
+
+                                </DataTrigger>
+
+                                <DataTrigger Binding="{Binding Value}"
+                                             Value="{x:Null}">
+
+                                    <Setter Property="Text"
+                                            Value="No Data"/>
+
+                                    <Setter Property="Foreground"
+                                            Value="{StaticResource AquaGuard.Brush.muted}"/>
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+                    </TextBlock.Style>
+
+                </TextBlock>
+
+            </Border>
+
+            <TextBlock x:Name="RangeText"
+                       Text="Range unavailable"
+                       Style="{StaticResource AquaGuard.Text.caption}"
+                       Margin="0,0,0,4"/>
+
+            <TextBlock x:Name="UpdatedText"
+                       Style="{StaticResource AquaGuard.Text.caption}"/>
+
+        </StackPanel>
+
+    </Border>
+
+</UserControl>
