@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using AquaGuard.Core;
 using AquaGuard.Data;
 using AquaGuard.Devices.Equipment;
@@ -13,6 +15,166 @@ namespace AquaGuard.Tests;
 [TestClass]
 public sealed class VisitorDashboardIntegrationTests
 {
+    [STATestMethod]
+    [DoNotParallelize]
+    public void CameraSwitchesSnapshotsAndClearsThePreviousImageWhenUnavailable()
+    {
+        const string sensorDirectory =
+            "AQUAGUARD_SENSOR_DATA_DIRECTORY";
+
+        string? originalDirectory =
+            Environment.GetEnvironmentVariable(sensorDirectory);
+
+        string root = Directory
+            .CreateTempSubdirectory("aquaguard-camera-")
+            .FullName;
+
+        try
+        {
+            WriteSnapshot(root, "test-habitat-1", 2);
+            WriteSnapshot(root, "test-habitat-2", 3);
+
+            Environment.SetEnvironmentVariable(
+                sensorDirectory,
+                root);
+
+            var first = new Habitat(
+                "test-habitat-1", "Test Habitat 1");
+
+            var second = new Habitat(
+                "test-habitat-2", "Test Habitat 2");
+
+            var empty = new Habitat(
+                "empty", "Empty");
+
+            var hub = new Hub(
+                new AuthenticationService(null),
+                new DataTransitBus(),
+                [first, second, empty]);
+
+            var visitor = new VisitorWindow(hub, () => { });
+
+            try
+            {
+                var selection = (ComboBox)
+                    visitor.FindName("HabitatSelection");
+
+                var image = (Image)
+                    visitor.FindName("CameraImage");
+
+                var status = (TextBlock)
+                    visitor.FindName("CameraStatus");
+
+                var cameraNav = (Button)
+                    visitor.FindName("CameraNav");
+
+                var cameraPage = (FrameworkElement)
+                    visitor.FindName("CameraPage");
+
+                // Navigate to the redesigned Camera & Feeding page.
+                selection.SelectedItem = first;
+
+                cameraNav.RaiseEvent(
+                    new RoutedEventArgs(Button.ClickEvent));
+
+                Assert.AreEqual(
+                    Visibility.Visible,
+                    cameraPage.Visibility);
+
+                // Verify the first external snapshot.
+                Assert.IsNotNull(image.Source);
+
+                Assert.AreEqual(
+                    2,
+                    ((BitmapSource)image.Source).PixelWidth);
+
+                Assert.AreEqual(
+                    Visibility.Collapsed,
+                    status.Visibility);
+
+                // Verify switching to another habitat.
+                selection.SelectedItem = second;
+
+                Assert.IsNotNull(image.Source);
+
+                Assert.AreEqual(
+                    3,
+                    ((BitmapSource)image.Source).PixelWidth);
+
+                Assert.AreEqual(
+                    Visibility.Collapsed,
+                    status.Visibility);
+
+                // Verify that a missing camera clears the previous image.
+                selection.SelectedItem = empty;
+
+                Assert.IsNull(image.Source);
+
+                Assert.AreEqual(
+                    "Camera unavailable for the selected habitat.",
+                    status.Text);
+
+                Assert.AreEqual(
+                    Visibility.Visible,
+                    status.Visibility);
+
+                // Verify recovery after selecting an unavailable camera.
+                selection.SelectedItem = first;
+
+                Assert.IsNotNull(image.Source);
+
+                Assert.AreEqual(
+                    2,
+                    ((BitmapSource)image.Source).PixelWidth);
+
+                Assert.AreEqual(
+                    Visibility.Collapsed,
+                    status.Visibility);
+            }
+            finally
+            {
+                visitor.Close();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(
+                sensorDirectory,
+                originalDirectory);
+
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void WriteSnapshot(
+        string root,
+        string habitatId,
+        int width)
+    {
+        string directory = Directory
+            .CreateDirectory(Path.Combine(root, habitatId))
+            .FullName;
+
+        var bitmap = BitmapSource.Create(
+            width,
+            1,
+            96,
+            96,
+            PixelFormats.Gray8,
+            null,
+            new byte[width],
+            width);
+
+        var encoder = new PngBitmapEncoder();
+
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+        using var stream = File.Create(
+            Path.Combine(directory, "camera.png"));
+
+        encoder.Save(stream);
+    }
+
     [STATestMethod]
     public void FeedingShowsEligibilityAndCooldownForTheSelectedHabitat()
     {

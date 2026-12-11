@@ -11,7 +11,7 @@ The Debug and Release runs at `cc63fb7` each passed 279 tests, with zero failure
 | AG-49 HMI Integration Testing | `StaffDashboardIntegrationTests` exercised the WPF controls and dispatcher for habitat selection, sensor refresh and units, pump-speed feedback, and habitat isolation. See the [monitoring acceptance record](sprint-3-monitoring-acceptance.md). | Visible desktop checks for the other controls. |
 | AG-54 Execute Integration Tests | The full suite exercised file inputs through the Hub and DataTransitBus, alarm transitions, equipment commands, and SQLite logging and history. See the [integration cases](sprint-2-test-plans.md#ag-43-integration-test-plan). | Compare desktop behavior and persisted records for the manual handoff cases. |
 | AG-55 Execute System Tests | The suite provides component and integration evidence for the [system cases](sprint-2-test-plans.md#ag-44-system-test-plan-and-traceability-matrix). | Run the full Staff and Visitor scenarios on the desktop. |
-| AG-56 Execute Usability Testing | The [usability plan](sprint-2-test-plans.md#ag-45-usability-test-plan) defines the participant prompts and passing thresholds. | Participant sessions, timing, and completion rates. |
+| AG-56 Execute Usability Testing | The [in-class worksheet](sprint-3-usability-session.md) gives the facilitator prompts, timing limits, and an attempt log for the existing usability plan. | Participant sessions, timing, and completion rates. |
 | AG-60 Regression Testing | Release regression suite passed on merged `master` at `4a7b798`. | Repeat after subsequent product changes. |
 | AG-73 SRS Nonfunctional and Usability Acceptance | Automated evidence covers the dashboard refresh limit, independent sensor recovery, SQLite history persistence, and service-level restrictions on staff commands. Relevant suites include `StaffDashboardIntegrationTests`, `HabitatFileIntegrationTests`, `SQLiteLoggingVerificationTests`, and `HubTests`. | Record the applicable manual cases and mandatory in-class usability results before closing acceptance. |
 
@@ -26,6 +26,8 @@ Ran the Release app at `be86cf4` on Windows with synthetic `reef` and `kelp` hab
 ### Visitor camera acceptance blocker
 
 The live Visitor screen showed no camera display for either habitat. Source review of `VisitorWindow.xaml` and `VisitorWindow.xaml.cs` confirmed there is no camera display or feed-switching handler. Record S06 camera switching (REQ-FUN-018, REQ-USR-004) and the UXR04 timed participant task as blocked on the camera workflow. The feeding scenarios can be run independently.
+
+On December 7, the camera workflow was present on `master` at `aec06a5` after PR #35. A new WPF integration test verified that switching between reef and kelp loads the selected habitat's PNG snapshot, and that switching to a habitat without a snapshot clears the previous image and displays an unavailable message. All 294 Release tests passed with the new test. The earlier blocker is resolved for the simulated snapshot workflow when both habitats have a `camera.png` fixture. The UXR04 participant timing run is still pending.
 
 ### Staff desktop smoke test
 
@@ -46,7 +48,7 @@ Closed the desktop test process after the simulated feeding and restarted the sa
 | Equipment setting | Heater target 22.5 °C | 05:36:12 |
 | Feeding | Food dispenser event | 05:36:43 |
 
-The restart check verified records in SQLite. The timed participant usability checks and the Visitor camera scenario remain outstanding.
+The restart check verified records in SQLite. The timed participant usability checks remain outstanding.
 
 ## Reproduce the Release run
 
