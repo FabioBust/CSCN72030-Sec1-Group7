@@ -327,8 +327,7 @@ public partial class MainWindow : Window
             hub.SetHeaterTarget(
                 habitat.HabitatId,
                 heater.DeviceId,
-                target,
-                logger);
+                target);
 
             HeaterTarget.Text =
                 target.ToString(

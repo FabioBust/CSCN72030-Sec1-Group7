@@ -94,5 +94,39 @@ namespace AquaGuard.Core
             }
         }
 
+        internal bool SetHeaterTarget(
+            Habitat habitat,
+            string deviceId,
+            decimal target)
+        {
+            authentication.RequireStaff();
+
+            if (habitat.GetEquipment(deviceId)
+                is not HeaterChiller heater)
+            {
+                throw new InvalidOperationException(
+                    "No heater/chiller matches the device ID.");
+            }
+
+            HeaterChiller.ValidateTarget(target);
+
+            if (heater.TargetTemperature == target)
+                return false;
+
+            string value = target.ToString(
+                "0.0",
+                CultureInfo.InvariantCulture);
+
+            logger?.LogEquipmentSetting(
+                habitat.HabitatId,
+                deviceId,
+                "target_temperature_c",
+                value);
+
+            heater.SetTargetTemperature(target);
+
+            return true;
+        }
+
     }
 }
