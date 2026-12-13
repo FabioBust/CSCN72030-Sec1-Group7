@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 namespace AquaGuard.Data;
 
-internal sealed class DataLogger
+internal sealed class DataLogger : IAquaGuardStore
 {
     private readonly string databasePath;
 
@@ -21,7 +21,7 @@ internal sealed class DataLogger
         SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_winsqlite3());
     }
 
-    internal void LogSensorReadings(IReadOnlyList<LoggedSensorReading> readings)
+    public void LogSensorReadings(IReadOnlyList<LoggedSensorReading> readings)
     {
         ArgumentNullException.ThrowIfNull(readings);
 
@@ -83,7 +83,7 @@ internal sealed class DataLogger
         transaction.Commit();
     }
 
-    internal IReadOnlyList<DateTimeOffset> ReadFeedings(
+    public IReadOnlyList<DateTimeOffset> ReadFeedings(
         string habitatId,
         string deviceId,
         DateTimeOffset since)
@@ -118,7 +118,7 @@ internal sealed class DataLogger
         return feedings;
     }
 
-    internal void LogFeeding(
+    public void LogFeeding(
         string habitatId,
         string deviceId,
         DateTimeOffset timestamp)
@@ -173,7 +173,7 @@ internal sealed class DataLogger
         timestamp.ToUniversalTime()
             .ToString("O", CultureInfo.InvariantCulture);
 
-    internal void LogAlarmTransitions(
+    public void LogAlarmTransitions(
         IReadOnlyList<AlarmTransition> transitions)
     {
         using var connection = OpenDatabase(timeoutSeconds: 1);
@@ -229,7 +229,7 @@ internal sealed class DataLogger
 
     // HISTORY AND OPERATIONAL EVENTS
 
-    internal IReadOnlyList<HabitatHistoryEntry> ReadHabitatHistory(
+    public IReadOnlyList<HabitatHistoryEntry> ReadHabitatHistory(
         string habitatId,
         DateTimeOffset through,
         int offset,
@@ -371,7 +371,7 @@ internal sealed class DataLogger
         return history;
     }
 
-    internal void LogEquipmentSetting(
+    public void LogEquipmentSetting(
         string habitatId,
         string deviceId,
         string setting,

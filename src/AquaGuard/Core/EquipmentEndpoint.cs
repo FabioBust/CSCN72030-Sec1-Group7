@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace AquaGuard.Core;
 
-internal sealed class EquipmentEndpoint : IDeviceEndpoint
+internal sealed class EquipmentEndpoint : ICommandEndpoint, IQueryEndpoint
 {
     private readonly Habitat habitat;
     private readonly IDevice equipment;
@@ -49,7 +49,7 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
         {
             case FeedingCommand feeding:
 
-                if (equipment is not FoodDispenser dispenser)
+                if (equipment is not IFeedingDevice dispenser)
                 {
                     throw new InvalidOperationException(
                         "Device does not support feeding.");
@@ -129,7 +129,7 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
 
             case FeedingEligibilityRequest:
 
-                if (equipment is not FoodDispenser dispenser)
+                if (equipment is not IFeedingDevice dispenser)
                 {
                     throw new InvalidOperationException(
                         "Device does not support feeding.");
@@ -149,58 +149,22 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
 
     private EquipmentStatusResponse CreateStatus()
     {
-        var timestamp = DateTimeOffset.UtcNow;
-
-        return equipment switch
+        if (equipment is not IPowerControllable
+            && equipment is not IPercentageControllable
+            && equipment is not ITemperatureControllable
+            && equipment is not IEnableControllable)
         {
-            CirculationPump pump =>
-                new EquipmentStatusResponse(
-                    Address,
-                    pump.IsOn,
-                    pump.SpeedPercentage,
-                    null,
-                    null,
-                    timestamp),
+            throw new InvalidOperationException(
+                "Unsupported equipment type.");
+        }
 
-            FilterSystem filter =>
-                new EquipmentStatusResponse(
-                    Address,
-                    filter.IsOn,
-                    null,
-                    null,
-                    null,
-                    timestamp),
-
-            Aerator aerator =>
-                new EquipmentStatusResponse(
-                    Address,
-                    aerator.IsOn,
-                    aerator.OutputPercentage,
-                    null,
-                    null,
-                    timestamp),
-
-            HeaterChiller heater =>
-                new EquipmentStatusResponse(
-                    Address,
-                    null,
-                    null,
-                    heater.TargetTemperature,
-                    null,
-                    timestamp),
-
-            FoodDispenser feeder =>
-                new EquipmentStatusResponse(
-                    Address,
-                    null,
-                    null,
-                    null,
-                    feeder.IsEnabled,
-                    timestamp),
-
-            _ => throw new InvalidOperationException(
-                "Unsupported equipment type.")
-        };
+        return new EquipmentStatusResponse(
+            Address,
+            (equipment as IPowerControllable)?.IsOn,
+            (equipment as IPercentageControllable)?.Percentage,
+            (equipment as ITemperatureControllable)?.TargetTemperature,
+            (equipment as IEnableControllable)?.IsEnabled,
+            DateTimeOffset.UtcNow);
     }
 
     private void ValidateAddress(DeviceAddress address)

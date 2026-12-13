@@ -4,7 +4,7 @@ namespace AquaGuard.Devices.Equipment;
 
 public sealed class FoodDispenser(
     string deviceId, string habitatId, string name, TimeProvider? clock = null)
-    : Equipment(deviceId, habitatId, name)
+    : Equipment(deviceId, habitatId, name), IFeedingDevice
 {
     private readonly TimeProvider timeProvider = clock ?? TimeProvider.System;
     private readonly Queue<DateTimeOffset> feedings = new();
@@ -13,7 +13,7 @@ public sealed class FoodDispenser(
     private DateTimeOffset? lastFeeding;
     private bool historyLoaded;
 
-    internal DataLogger? Logger { get; init; }
+    internal IFeedingHistory? Logger { get; init; }
 
     public bool IsEnabled
     {

@@ -1,4 +1,4 @@
-﻿
+
 using AquaGuard.Core;
 using AquaGuard.Models;
 
@@ -8,7 +8,7 @@ namespace AquaGuard.Tests;
 public sealed class DataTransitBusTests
 {
     private sealed class TestEndpoint(
-        DeviceAddress address) : IDeviceEndpoint
+        DeviceAddress address) : ICommandEndpoint, IQueryEndpoint
     {
         public DeviceAddress Address { get; } = address;
 

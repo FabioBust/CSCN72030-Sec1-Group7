@@ -42,6 +42,11 @@ namespace AquaGuard.Core
                     "Sensor belongs to a different habitat.",
                     nameof(sensor));
 
+            if (_equipment.ContainsKey(sensor.DeviceId))
+                throw new ArgumentException(
+                    "Device ID is already used by equipment.",
+                    nameof(sensor));
+
             _sensors.Add(sensor.DeviceId, sensor);
         }
 
@@ -60,6 +65,11 @@ namespace AquaGuard.Core
             if (equipment.HabitatId != HabitatId)
                 throw new ArgumentException(
                     "Equipment belongs to a different habitat.",
+                    nameof(equipment));
+
+            if (_sensors.ContainsKey(equipment.DeviceId))
+                throw new ArgumentException(
+                    "Device ID is already used by a sensor.",
                     nameof(equipment));
 
             _equipment.Add(equipment.DeviceId, equipment);

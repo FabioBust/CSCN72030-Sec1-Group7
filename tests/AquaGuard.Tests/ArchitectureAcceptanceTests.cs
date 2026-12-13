@@ -39,7 +39,7 @@ public sealed class ArchitectureAcceptanceTests
             hub.SetEquipmentPower("reef", "filter-system", true);
             hub.SetEquipmentPercentage("reef", "aerator", 60);
             var heater = (HeaterChiller)habitat.GetEquipment("heater-chiller")!;
-            heater.SetTargetTemperature(22.5m);
+            hub.SetHeaterTarget("reef", "heater-chiller", 22.5m);
             hub.SetEquipmentPower("reef", "food-dispenser", true);
             Assert.IsTrue(((CirculationPump)habitat.GetEquipment("circulation-pump")!).IsOn);
             Assert.IsTrue(((FilterSystem)habitat.GetEquipment("filter-system")!).IsOn);
