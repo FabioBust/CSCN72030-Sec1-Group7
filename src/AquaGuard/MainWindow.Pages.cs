@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -379,43 +379,38 @@ public partial class MainWindow
             return;
         }
 
-        var equipment = SelectedHabitat?.Equipment;
+        var pump =
+            GetSelectedEquipmentStatus<CirculationPump>();
 
-        var pump = equipment?
-            .OfType<CirculationPump>()
-            .SingleOrDefault();
+        var aerator =
+            GetSelectedEquipmentStatus<Aerator>();
 
-        var aerator = equipment?
-            .OfType<Aerator>()
-            .SingleOrDefault();
+        var heater =
+            GetSelectedEquipmentStatus<HeaterChiller>();
 
-        var heater = equipment?
-            .OfType<HeaterChiller>()
-            .SingleOrDefault();
+        var filter =
+            GetSelectedEquipmentStatus<FilterSystem>();
 
-        var filter = equipment?
-            .OfType<FilterSystem>()
-            .SingleOrDefault();
+        var feeder =
+            GetSelectedEquipmentStatus<FoodDispenser>();
 
-        var feeder = equipment?
-            .OfType<FoodDispenser>()
-            .SingleOrDefault();
+        decimal? heaterTarget =
+            heater?.TargetTemperature;
 
-        decimal? heaterTarget = heater?.TargetTemperature;
+        EquipmentOverviewText.Text =
+            SelectedHabitat is null
+                ? "No habitat selected."
+                : "Device overview for the selected habitat.";
 
-        EquipmentOverviewText.Text = SelectedHabitat is null
-            ? "No habitat selected."
-            : "Device overview for the selected habitat.";
-
-        PumpCurrent.Text = pump is null
+        PumpCurrent.Text = pump?.IsOn is null
             ? "Unavailable — device not configured"
-            : $"{(pump.IsOn ? "On" : "Off")}"
-              + $" · Current speed: {pump.SpeedPercentage}%";
+            : $"{(pump.IsOn == true ? "On" : "Off")}"
+              + $" · Current speed: {pump.Percentage}%";
 
-        AeratorCurrent.Text = aerator is null
+        AeratorCurrent.Text = aerator?.IsOn is null
             ? "Unavailable — device not configured"
-            : $"{(aerator.IsOn ? "On" : "Off")}"
-              + $" · Current output: {aerator.OutputPercentage}%";
+            : $"{(aerator.IsOn == true ? "On" : "Off")}"
+              + $" · Current output: {aerator.Percentage}%";
 
         HeaterCurrent.Text = heater is null
             ? "Unavailable — device not configured"
@@ -423,26 +418,26 @@ public partial class MainWindow
                 ? $"Current target: {heaterTarget.Value:F1} °C"
                 : "No target configured";
 
-        FilterCurrent.Text = filter is null
+        FilterCurrent.Text = filter?.IsOn is null
             ? "Unavailable — device not configured"
-            : $"Current state: {(filter.IsOn ? "On" : "Off")}";
+            : $"Current state: {(filter.IsOn == true ? "On" : "Off")}";
 
-        FeederCurrent.Text = feeder is null
+        FeederCurrent.Text = feeder?.IsEnabled is null
             ? "Unavailable — device not configured"
             : $"Current state: "
-              + $"{(feeder.IsEnabled ? "Enabled" : "Disabled")}";
+              + $"{(feeder.IsEnabled == true ? "Enabled" : "Disabled")}";
 
-        PumpStatusText.Text = pump is null
+        PumpStatusText.Text = pump?.IsOn is null
             ? "Unavailable"
-            : pump.IsOn ? "On" : "Off";
+            : pump.IsOn == true ? "On" : "Off";
 
-        AeratorStatusText.Text = aerator is null
+        AeratorStatusText.Text = aerator?.IsOn is null
             ? "Unavailable"
-            : aerator.IsOn ? "On" : "Off";
+            : aerator.IsOn == true ? "On" : "Off";
 
-        FilterStatusText.Text = filter is null
+        FilterStatusText.Text = filter?.IsOn is null
             ? "Unavailable"
-            : filter.IsOn ? "On" : "Off";
+            : filter.IsOn == true ? "On" : "Off";
 
         HeaterStatusText.Text = heater is null
             ? "Unavailable"
@@ -450,9 +445,11 @@ public partial class MainWindow
                 ? $"{heaterTarget.Value:F1} °C"
                 : "No target";
 
-        FeederStatusText.Text = feeder is null
+        FeederStatusText.Text = feeder?.IsEnabled is null
             ? "Unavailable"
-            : feeder.IsEnabled ? "Enabled" : "Disabled";
+            : feeder.IsEnabled == true
+                ? "Enabled"
+                : "Disabled";
 
         HeaterApply.IsEnabled = heater is not null;
     }

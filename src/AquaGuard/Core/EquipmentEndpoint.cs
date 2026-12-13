@@ -1,4 +1,3 @@
-﻿
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
 using AquaGuard.Models;
@@ -39,7 +38,6 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
             equipment.DeviceId);
     }
 
-
     public IDeviceResponse HandleCommand(
         IDeviceCommand command)
     {
@@ -49,6 +47,22 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
 
         switch (command)
         {
+            case FeedingCommand feeding:
+
+                if (equipment is not FoodDispenser dispenser)
+                {
+                    throw new InvalidOperationException(
+                        "Device does not support feeding.");
+                }
+
+                bool accepted = dispenser.TryDispense(
+                    feeding.DonationCad);
+
+                return new FeedingResult(
+                    Address,
+                    accepted,
+                    DateTimeOffset.UtcNow);
+
             case EquipmentPowerCommand power:
 
                 controls.SetPower(
@@ -103,19 +117,34 @@ internal sealed class EquipmentEndpoint : IDeviceEndpoint
         };
     }
 
-
     public IDeviceResponse HandleQuery(
         IDeviceQuery query)
     {
         ValidateAddress(query.Address);
 
-        if (query is not EquipmentStatusRequest)
+        switch (query)
         {
-            throw new InvalidOperationException(
-                "Unsupported equipment query.");
-        }
+            case EquipmentStatusRequest:
+                return CreateStatus();
 
-        return CreateStatus();
+            case FeedingEligibilityRequest:
+
+                if (equipment is not FoodDispenser dispenser)
+                {
+                    throw new InvalidOperationException(
+                        "Device does not support feeding.");
+                }
+
+                return new FeedingEligibilityResponse(
+                    Address,
+                    dispenser.CanFeed,
+                    DateTimeOffset.UtcNow);
+
+            default:
+
+                throw new InvalidOperationException(
+                    "Unsupported equipment query.");
+        }
     }
 
     private EquipmentStatusResponse CreateStatus()

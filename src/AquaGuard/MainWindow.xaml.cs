@@ -11,6 +11,7 @@ using AquaGuard.Core;
 using AquaGuard.Data;
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
+using AquaGuard.Models;
 using Microsoft.Data.Sqlite;
 
 namespace AquaGuard;
@@ -27,6 +28,9 @@ public partial class MainWindow : Window
     private readonly Action returnToLogin;
 
     private IReadOnlyList<SensorDisplay> latestReadings = [];
+
+    private readonly Dictionary<DeviceAddress, EquipmentStatusResponse>
+        latestEquipmentStatuses = new();
 
     internal MainWindow(
         AuthenticationService authentication,
@@ -74,11 +78,69 @@ public partial class MainWindow : Window
     private Habitat? SelectedHabitat =>
         HabitatSelection.SelectedItem as Habitat;
 
+    // EQUIPMENT TELEMETRY
+
+    private void PollSelectedEquipment()
+    {
+        latestEquipmentStatuses.Clear();
+
+        if (SelectedHabitat is not { } habitat)
+            return;
+
+        var statuses = hub.PollEquipmentStatuses(
+            habitat.HabitatId);
+
+        foreach (var status in statuses)
+        {
+            latestEquipmentStatuses[status.Address] =
+                status;
+        }
+    }
+
+    private EquipmentStatusResponse? FindEquipmentStatus(
+        IDevice? device)
+    {
+        if (device is null)
+            return null;
+
+        var address = new DeviceAddress(
+            device.HabitatId,
+            device.DeviceId);
+
+        return latestEquipmentStatuses
+            .GetValueOrDefault(address);
+    }
+
+    private EquipmentStatusResponse? GetSelectedEquipmentStatus<T>()
+        where T : class, IDevice
+    {
+        var device = SelectedHabitat?.Equipment
+            .OfType<T>()
+            .SingleOrDefault();
+
+        return FindEquipmentStatus(device);
+    }
+
+    private EquipmentStatusResponse RefreshDeviceStatus(
+        IDevice device)
+    {
+        var status = hub.GetEquipmentStatus(
+            device.HabitatId,
+            device.DeviceId);
+
+        latestEquipmentStatuses[status.Address] =
+            status;
+
+        return status;
+    }
+
     // SENSOR MONITORING
 
     private void ShowReadings()
     {
         latestReadings = hub.PollHabitatSensors();
+
+        PollSelectedEquipment();
 
         RecordReadingFreshness();
 
@@ -152,11 +214,12 @@ public partial class MainWindow : Window
 
     private void UpdateSelection()
     {
+        PollSelectedEquipment();
+
         ShowSelectedReadings();
 
-        var heater = SelectedHabitat?.Equipment
-            .OfType<HeaterChiller>()
-            .SingleOrDefault();
+        var heater =
+            GetSelectedEquipmentStatus<HeaterChiller>();
 
         HeaterTarget.Text =
             heater?.TargetTemperature?
@@ -171,9 +234,8 @@ public partial class MainWindow : Window
         HeaterApply.IsEnabled =
             heater is not null;
 
-        var feeder = SelectedHabitat?.Equipment
-            .OfType<FoodDispenser>()
-            .SingleOrDefault();
+        var feeder =
+            GetSelectedEquipmentStatus<FoodDispenser>();
 
         FeederToggle.IsEnabled =
             feeder is not null;
@@ -183,9 +245,8 @@ public partial class MainWindow : Window
                 ? "Disable food dispenser"
                 : "Enable food dispenser";
 
-        var pump = SelectedHabitat?.Equipment
-            .OfType<CirculationPump>()
-            .SingleOrDefault();
+        var pump =
+            GetSelectedEquipmentStatus<CirculationPump>();
 
         PumpToggle.IsEnabled =
             PumpSpeed.IsEnabled =
@@ -198,13 +259,12 @@ public partial class MainWindow : Window
                 : "Turn pump on";
 
         PumpSpeed.Text =
-            pump?.SpeedPercentage
+            pump?.Percentage?
                 .ToString(CultureInfo.CurrentCulture)
             ?? "";
 
-        var filter = SelectedHabitat?.Equipment
-            .OfType<FilterSystem>()
-            .SingleOrDefault();
+        var filter =
+            GetSelectedEquipmentStatus<FilterSystem>();
 
         FilterToggle.IsEnabled =
             filter is not null;
@@ -214,9 +274,8 @@ public partial class MainWindow : Window
                 ? "Turn filter off"
                 : "Turn filter on";
 
-        var aerator = SelectedHabitat?.Equipment
-            .OfType<Aerator>()
-            .SingleOrDefault();
+        var aerator =
+            GetSelectedEquipmentStatus<Aerator>();
 
         AeratorToggle.IsEnabled =
             aerator is not null;
@@ -231,13 +290,15 @@ public partial class MainWindow : Window
                 aerator is not null;
 
         AeratorOutput.Text =
-            aerator?.OutputPercentage
+            aerator?.Percentage?
                 .ToString(CultureInfo.CurrentCulture)
             ?? "";
 
         SetEquipmentFeedback("", null);
 
-        ThresholdEditor.LoadHabitat(hub, SelectedHabitat);
+        ThresholdEditor.LoadHabitat(
+            hub,
+            SelectedHabitat);
 
         UpdateEquipmentPresentation();
 
@@ -264,6 +325,8 @@ public partial class MainWindow : Window
         object sender,
         RoutedEventArgs e)
     {
+        PollSelectedEquipment();
+
         ShowStaffPage(2);
 
         RefreshEquipmentPanel();
@@ -329,13 +392,18 @@ public partial class MainWindow : Window
                 heater.DeviceId,
                 target);
 
+            var status = RefreshDeviceStatus(heater);
+
             HeaterTarget.Text =
-                target.ToString(
-                    "0.0",
-                    CultureInfo.CurrentCulture);
+                status.TargetTemperature?
+                    .ToString(
+                        "0.0",
+                        CultureInfo.CurrentCulture)
+                ?? "";
 
             SetEquipmentFeedback(
-                $"{heater.Name} target: {target:0.0} °C.",
+                $"{heater.Name} target: " +
+                $"{status.TargetTemperature:0.0} °C.",
                 true);
 
             UpdateEquipmentPresentation();
@@ -378,24 +446,31 @@ public partial class MainWindow : Window
             return;
         }
 
+        var current = RefreshDeviceStatus(feeder);
+
+        if (current.IsEnabled is not bool isEnabled)
+            return;
+
         if (!TryApplyLoggedChange(
             feeder.Name,
             () => hub.SetEquipmentPower(
                 habitat.HabitatId,
                 feeder.DeviceId,
-                !feeder.IsEnabled)))
+                !isEnabled)))
         {
             return;
         }
 
+        var status = RefreshDeviceStatus(feeder);
+
         FeederToggle.Content =
-            feeder.IsEnabled
+            status.IsEnabled == true
                 ? "Disable food dispenser"
                 : "Enable food dispenser";
 
         SetEquipmentFeedback(
             $"{feeder.Name}: " +
-            $"{(feeder.IsEnabled ? "enabled" : "disabled")}.",
+            $"{(status.IsEnabled == true ? "enabled" : "disabled")}.",
             true);
 
         UpdateEquipmentPresentation();
@@ -429,29 +504,37 @@ public partial class MainWindow : Window
             return;
         }
 
+        var current = RefreshDeviceStatus(pump);
+
+        if (current.IsOn is not bool isOn)
+            return;
+
         if (!TryApplyLoggedChange(
             pump.Name,
             () => hub.SetEquipmentPower(
                 habitat.HabitatId,
                 pump.DeviceId,
-                !pump.IsOn)))
+                !isOn)))
         {
             return;
         }
 
+        var status = RefreshDeviceStatus(pump);
+
         PumpToggle.Content =
-            pump.IsOn
+            status.IsOn == true
                 ? "Turn pump off"
                 : "Turn pump on";
 
         PumpSpeed.Text =
-            pump.SpeedPercentage
+            status.Percentage?
                 .ToString(
-                    CultureInfo.CurrentCulture);
+                    CultureInfo.CurrentCulture)
+            ?? "";
 
         SetEquipmentFeedback(
             $"{pump.Name}: " +
-            $"{(pump.IsOn ? "on" : "off")}.",
+            $"{(status.IsOn == true ? "on" : "off")}.",
             true);
 
         UpdateEquipmentPresentation();
@@ -473,13 +556,16 @@ public partial class MainWindow : Window
                 PumpSpeed.Text)
             && pump is not null)
         {
+            var status = RefreshDeviceStatus(pump);
+
             PumpSpeed.Text =
-                pump.SpeedPercentage
+                status.Percentage?
                     .ToString(
-                        CultureInfo.CurrentCulture);
+                        CultureInfo.CurrentCulture)
+                ?? "";
 
             PumpToggle.Content =
-                pump.IsOn
+                status.IsOn == true
                     ? "Turn pump off"
                     : "Turn pump on";
 
@@ -502,24 +588,31 @@ public partial class MainWindow : Window
             return;
         }
 
+        var current = RefreshDeviceStatus(filter);
+
+        if (current.IsOn is not bool isOn)
+            return;
+
         if (!TryApplyLoggedChange(
             filter.Name,
             () => hub.SetEquipmentPower(
                 habitat.HabitatId,
                 filter.DeviceId,
-                !filter.IsOn)))
+                !isOn)))
         {
             return;
         }
 
+        var status = RefreshDeviceStatus(filter);
+
         FilterToggle.Content =
-            filter.IsOn
+            status.IsOn == true
                 ? "Turn filter off"
                 : "Turn filter on";
 
         SetEquipmentFeedback(
             $"{filter.Name}: " +
-            $"{(filter.IsOn ? "on" : "off")}.",
+            $"{(status.IsOn == true ? "on" : "off")}.",
             true);
 
         UpdateEquipmentPresentation();
@@ -540,29 +633,37 @@ public partial class MainWindow : Window
             return;
         }
 
+        var current = RefreshDeviceStatus(aerator);
+
+        if (current.IsOn is not bool isOn)
+            return;
+
         if (!TryApplyLoggedChange(
             aerator.Name,
             () => hub.SetEquipmentPower(
                 habitat.HabitatId,
                 aerator.DeviceId,
-                !aerator.IsOn)))
+                !isOn)))
         {
             return;
         }
 
+        var status = RefreshDeviceStatus(aerator);
+
         AeratorToggle.Content =
-            aerator.IsOn
+            status.IsOn == true
                 ? "Turn aerator off"
                 : "Turn aerator on";
 
         AeratorOutput.Text =
-            aerator.OutputPercentage
+            status.Percentage?
                 .ToString(
-                    CultureInfo.CurrentCulture);
+                    CultureInfo.CurrentCulture)
+            ?? "";
 
         SetEquipmentFeedback(
             $"{aerator.Name}: " +
-            $"{(aerator.IsOn ? "on" : "off")}.",
+            $"{(status.IsOn == true ? "on" : "off")}.",
             true);
 
         UpdateEquipmentPresentation();
@@ -584,15 +685,18 @@ public partial class MainWindow : Window
                 AeratorOutput.Text)
             && aerator is not null)
         {
+            var status = RefreshDeviceStatus(aerator);
+
             AeratorToggle.Content =
-                aerator.IsOn
+                status.IsOn == true
                     ? "Turn aerator off"
                     : "Turn aerator on";
 
             AeratorOutput.Text =
-                aerator.OutputPercentage
+                status.Percentage?
                     .ToString(
-                        CultureInfo.CurrentCulture);
+                        CultureInfo.CurrentCulture)
+                ?? "";
 
             UpdateEquipmentPresentation();
 

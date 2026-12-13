@@ -608,13 +608,38 @@ namespace AquaGuard.Core
                     handleFeeding);
         }
 
+        // VISITOR FEEDING DEVICE ADDRESS
+
+        private DeviceAddress? GetFeedingAddress(
+            string habitatId)
+        {
+            var habitat = GetHabitat(habitatId);
+
+            var dispenser = habitat.Equipment
+                .OfType<FoodDispenser>()
+                .SingleOrDefault();
+
+            return dispenser is null
+                ? null
+                : GetEquipmentAddress(
+                    habitatId,
+                    dispenser.DeviceId);
+        }
+
         // VISITOR FEEDING ELIGIBILITY
 
         public bool CanFeed(string habitatId)
         {
-            return GetHabitat(habitatId).Equipment
-                .OfType<FoodDispenser>()
-                .SingleOrDefault()?.CanFeed == true;
+            var address = GetFeedingAddress(habitatId);
+
+            if (address is null)
+                return false;
+
+            var response =
+                bus.SendQuery<FeedingEligibilityResponse>(
+                    new FeedingEligibilityRequest(address));
+
+            return response.CanFeed;
         }
 
         // VISITOR FEEDING REQUEST
@@ -623,9 +648,23 @@ namespace AquaGuard.Core
             string habitatId,
             decimal simulatedDonationCad)
         {
-            return bus.SendVisitorFeedingRequest(
-                GetHabitat(habitatId),
-                simulatedDonationCad);
+            var address = GetFeedingAddress(habitatId);
+
+            if (address is null)
+                return false;
+
+            var response = bus.SendCommand(
+                new FeedingCommand(
+                    address,
+                    simulatedDonationCad));
+
+            if (response is not FeedingResult result)
+            {
+                throw new InvalidOperationException(
+                    "Invalid feeding command response.");
+            }
+
+            return result.Accepted;
         }
     }
 }
