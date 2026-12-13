@@ -475,6 +475,42 @@ namespace AquaGuard.Core
             return readings;
         }
 
+        // EQUIPMENT STATUS TELEMETRY
+
+        internal EquipmentStatusResponse GetEquipmentStatus(
+            string habitatId,
+            string deviceId)
+        {
+            authentication.RequireStaff();
+
+            var address = GetEquipmentAddress(
+                habitatId,
+                deviceId);
+
+            return bus.SendQuery<EquipmentStatusResponse>(
+                new EquipmentStatusRequest(address));
+        }
+
+        internal IReadOnlyList<EquipmentStatusResponse>
+            PollEquipmentStatuses(string habitatId)
+        {
+            authentication.RequireStaff();
+
+            var habitat = GetHabitat(habitatId);
+
+            var statuses = new List<EquipmentStatusResponse>();
+
+            foreach (var equipment in habitat.Equipment)
+            {
+                statuses.Add(
+                    GetEquipmentStatus(
+                        habitatId,
+                        equipment.DeviceId));
+            }
+
+            return statuses;
+        }
+
         // EQUIPMENT POWER CONTROL
 
         public void SetEquipmentPower(
