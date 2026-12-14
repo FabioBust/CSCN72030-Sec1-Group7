@@ -51,7 +51,11 @@ public sealed class DataTransitBus
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var endpoint = GetEndpoint(command.Address);
+        if (GetEndpoint(command.Address) is not ICommandEndpoint endpoint)
+        {
+            throw new InvalidOperationException(
+                "The device does not support commands.");
+        }
 
         var response = endpoint.HandleCommand(command);
 
@@ -69,7 +73,11 @@ public sealed class DataTransitBus
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var endpoint = GetEndpoint(query.Address);
+        if (GetEndpoint(query.Address) is not IQueryEndpoint endpoint)
+        {
+            throw new InvalidOperationException(
+                "The device does not support queries.");
+        }
 
         var response = endpoint.HandleQuery(query);
 
@@ -96,12 +104,35 @@ public sealed class DataTransitBus
 
         ValidateAddress(response.Address);
 
-        ResponseReceived?.Invoke(response);
+        NotifySubscribers(ResponseReceived, response);
     }
 
     internal void Publish(SystemMessage message)
     {
-        TelemetryReceived?.Invoke(message);
+        NotifySubscribers(TelemetryReceived, message);
+    }
+
+    private static void NotifySubscribers<T>(
+        Action<T>? subscribers,
+        T message)
+    {
+        if (subscribers is null)
+            return;
+
+        foreach (Action<T> subscriber in subscribers.GetInvocationList())
+        {
+            try
+            {
+                subscriber(message);
+            }
+            catch (Exception ex)
+            {
+                // A failed observer must not invalidate an accepted command
+                // or prevent delivery to the remaining observers.
+                System.Diagnostics.Trace.TraceError(
+                    $"Telemetry subscriber failed: {ex}");
+            }
+        }
     }
 
     // ROUTING VALIDATION

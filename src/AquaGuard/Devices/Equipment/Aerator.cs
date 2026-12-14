@@ -1,15 +1,22 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 
 namespace AquaGuard.Devices.Equipment
 {
-    public class Aerator : Equipment
+    public class Aerator : Equipment, IPowerControllable, IPercentageControllable
     {
         public bool IsOn { get; private set; }
 
         public int OutputPercentage { get; private set; }
+
+        int IPercentageControllable.Percentage => OutputPercentage;
+        string IPercentageControllable.SettingName => "Output";
+        string IPercentageControllable.SettingKey => "output_percentage";
+
+        void IPercentageControllable.SetPercentage(int percentage)
+            => SetOutput(percentage);
 
         public Aerator(string deviceId, string habitatId, string name) : base(deviceId, habitatId, name)
         {

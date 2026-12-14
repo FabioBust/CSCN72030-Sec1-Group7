@@ -3,130 +3,132 @@ using AquaGuard.Data;
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
 
-namespace AquaGuard.Core
+namespace AquaGuard.Core;
+
+public sealed class EquipmentControlService(
+    AuthenticationService authentication)
 {
-    public sealed class EquipmentControlService(AuthenticationService authentication)
+    private readonly IEquipmentHistory? logger;
+
+    internal EquipmentControlService(
+        AuthenticationService authentication,
+        IEquipmentHistory? logger)
+        : this(authentication)
     {
-        private readonly DataLogger? logger;
+        this.logger = logger;
+    }
 
-        internal EquipmentControlService(AuthenticationService authentication, DataLogger? logger)
-            : this(authentication)
+    internal string SetPercentage(
+        Habitat habitat,
+        string deviceId,
+        int percentage)
+    {
+        authentication.RequireStaff();
+
+        if (habitat.GetEquipment(deviceId)
+            is not IPercentageControllable device)
         {
-            this.logger = logger;
+            throw new InvalidOperationException(
+                "No equipment with a percentage setting matches the device ID.");
         }
 
-        internal string SetPercentage(Habitat habitat, string deviceId, int percentage)
+        if (percentage is < 0 or > 100)
         {
-            authentication.RequireStaff();
-            switch (habitat.GetEquipment(deviceId))
-            {
-                case CirculationPump pump:
-                    LogPercentage(pump, "speed_percentage", pump.SpeedPercentage, percentage);
-                    pump.SetSpeed(percentage);
-                    return "Speed";
-                case Aerator aerator:
-                    LogPercentage(aerator, "output_percentage", aerator.OutputPercentage, percentage);
-                    aerator.SetOutput(percentage);
-                    return "Output";
-                default:
-                    throw new InvalidOperationException("No equipment with a percentage setting matches the device ID.");
-            }
+            throw new ArgumentOutOfRangeException(
+                nameof(percentage),
+                percentage,
+                "Percentage must be between 0 and 100.");
         }
 
-        private void LogPercentage(IDevice device, string setting, int previous, int percentage)
+        if (device.Percentage != percentage)
         {
-            if (percentage is < 0 or > 100)
-                throw new ArgumentOutOfRangeException(nameof(percentage), percentage, "Percentage must be between 0 and 100.");
-
-            if (previous != percentage)
-                logger?.LogEquipmentSetting(device.HabitatId, device.DeviceId, setting,
-                    percentage.ToString(CultureInfo.InvariantCulture));
-        }
-
-        private void LogPower(IDevice device, string setting, bool previous, bool isOn)
-        {
-            if (previous != isOn)
-                logger?.LogEquipmentSetting(device.HabitatId, device.DeviceId, setting, isOn ? "On" : "Off");
-        }
-
-
-        public void SetPower(Habitat habitat, string deviceId, bool isOn)
-        {
-            authentication.RequireStaff();
-
-            IDevice? equipment = habitat.GetEquipment(deviceId);
-
-            switch (equipment)
-            {
-                case CirculationPump pump:
-                    LogPower(pump, "power", pump.IsOn, isOn);
-
-                    if (isOn) pump.TurnOn();
-                    else pump.TurnOff();
-
-                    break;
-
-                case FilterSystem filter:
-                    LogPower(filter, "power", filter.IsOn, isOn);
-
-                    if (isOn) filter.TurnOn();
-                    else filter.TurnOff();
-
-                    break;
-
-                case Aerator aerator:
-                    LogPower(aerator, "power", aerator.IsOn, isOn);
-
-                    if (isOn) aerator.TurnOn();
-                    else aerator.TurnOff();
-
-                    break;
-
-                case FoodDispenser dispenser:
-                    LogPower(dispenser, "enabled", dispenser.IsEnabled, isOn);
-                    dispenser.SetEnabled(isOn);
-
-                    break;
-
-                default:
-                    throw new InvalidOperationException(
-                        "No controllable equipment matches the device ID.");
-            }
-        }
-
-        internal bool SetHeaterTarget(
-            Habitat habitat,
-            string deviceId,
-            decimal target)
-        {
-            authentication.RequireStaff();
-
-            if (habitat.GetEquipment(deviceId)
-                is not HeaterChiller heater)
-            {
-                throw new InvalidOperationException(
-                    "No heater/chiller matches the device ID.");
-            }
-
-            HeaterChiller.ValidateTarget(target);
-
-            if (heater.TargetTemperature == target)
-                return false;
-
-            string value = target.ToString(
-                "0.0",
-                CultureInfo.InvariantCulture);
-
             logger?.LogEquipmentSetting(
-                habitat.HabitatId,
-                deviceId,
-                "target_temperature_c",
-                value);
-
-            heater.SetTargetTemperature(target);
-
-            return true;
+                device.HabitatId,
+                device.DeviceId,
+                device.SettingKey,
+                percentage.ToString(CultureInfo.InvariantCulture));
         }
 
+        device.SetPercentage(percentage);
+
+        return device.SettingName;
+    }
+
+    private void LogPower(
+        IDevice device,
+        string setting,
+        bool previous,
+        bool isOn)
+    {
+        if (previous != isOn)
+        {
+            logger?.LogEquipmentSetting(
+                device.HabitatId,
+                device.DeviceId,
+                setting,
+                isOn ? "On" : "Off");
+        }
+    }
+
+    public void SetPower(
+        Habitat habitat,
+        string deviceId,
+        bool isOn)
+    {
+        authentication.RequireStaff();
+
+        switch (habitat.GetEquipment(deviceId))
+        {
+            case IPowerControllable device:
+                LogPower(device, "power", device.IsOn, isOn);
+
+                if (isOn)
+                    device.TurnOn();
+                else
+                    device.TurnOff();
+
+                break;
+
+            case IEnableControllable enableDevice:
+                LogPower(enableDevice, "enabled", enableDevice.IsEnabled, isOn);
+
+                enableDevice.SetEnabled(isOn);
+
+                break;
+
+            default:
+                throw new InvalidOperationException(
+                    "No controllable equipment matches the device ID.");
+        }
+    }
+
+    internal bool SetHeaterTarget(
+        Habitat habitat,
+        string deviceId,
+        decimal target)
+    {
+        authentication.RequireStaff();
+
+        if (habitat.GetEquipment(deviceId)
+            is not ITemperatureControllable device)
+        {
+            throw new InvalidOperationException(
+                "No heater/chiller matches the device ID.");
+        }
+
+        device.ValidateTarget(target);
+
+        if (device.TargetTemperature == target)
+            return false;
+
+        logger?.LogEquipmentSetting(
+            habitat.HabitatId,
+            deviceId,
+            "target_temperature_c",
+            target.ToString("0.0", CultureInfo.InvariantCulture));
+
+        device.SetTargetTemperature(target);
+
+        return true;
     }
 }

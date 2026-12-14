@@ -3,7 +3,7 @@ using AquaGuard.Models;
 
 namespace AquaGuard.Devices.Sensors
 {
-    public class SalinitySensor : DeviceBase
+    public class SalinitySensor : Sensor
     {
         public double? CurrentSalinity { get; private set; }
 

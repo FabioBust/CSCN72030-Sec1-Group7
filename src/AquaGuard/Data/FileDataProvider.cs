@@ -1,9 +1,9 @@
-﻿using System.IO;
+using System.IO;
 using System;
 
 namespace AquaGuard.Data
 {
-    public class FileDataProvider
+    public class FileDataProvider : IDataProvider
     {
         private readonly string _filePath;
         private int _currentIndex;

@@ -1,14 +1,21 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace AquaGuard.Devices.Equipment
 {
-    public class CirculationPump : DeviceBase
+    public class CirculationPump : Equipment, IPowerControllable, IPercentageControllable
     {
         public bool IsOn { get; private set; }
 
         public int SpeedPercentage { get; private set; }
+
+        int IPercentageControllable.Percentage => SpeedPercentage;
+        string IPercentageControllable.SettingName => "Speed";
+        string IPercentageControllable.SettingKey => "speed_percentage";
+
+        void IPercentageControllable.SetPercentage(int percentage)
+            => SetSpeed(percentage);
 
         public CirculationPump(string deviceId, string habitatId, string name) : base(deviceId, habitatId, name)
         {

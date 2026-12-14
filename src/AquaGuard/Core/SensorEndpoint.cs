@@ -1,9 +1,9 @@
-﻿
+
 using AquaGuard.Models;
 
 namespace AquaGuard.Core;
 
-internal sealed class SensorEndpoint : IDeviceEndpoint
+internal sealed class SensorEndpoint : IQueryEndpoint
 {
     private readonly Func<double?> read;
     private readonly string? unit;
@@ -24,13 +24,6 @@ internal sealed class SensorEndpoint : IDeviceEndpoint
         this.unit = unit;
     }
 
-    public IDeviceResponse HandleCommand(
-        IDeviceCommand command)
-    {
-        throw new InvalidOperationException(
-            "Sensor endpoints do not support commands.");
-    }
-
     public IDeviceResponse HandleQuery(
         IDeviceQuery query)
     {
@@ -46,7 +39,19 @@ internal sealed class SensorEndpoint : IDeviceEndpoint
                 "The query address does not match the sensor.");
         }
 
-        double? value = read();
+        double? value;
+
+        try
+        {
+            value = read();
+        }
+        catch (Exception ex)
+        {
+            // A failed source must not interrupt other sensors.
+            System.Diagnostics.Trace.TraceError(
+                $"Sensor {Address.HabitatId}/{Address.DeviceId}: {ex}");
+            value = null;
+        }
 
         if (value.HasValue &&
             !double.IsFinite(value.Value))

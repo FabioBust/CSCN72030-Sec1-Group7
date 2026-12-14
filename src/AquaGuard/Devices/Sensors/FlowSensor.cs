@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Globalization;
 using AquaGuard.Devices;
 using AquaGuard.Models;
 namespace AquaGuard.Devices.Sensors
 {
-    public class FlowSensor : DeviceBase
+    public class FlowSensor : Sensor
     {
         // Current water-flow rate in litres per minute
         public double? CurrentFlowRate { get; private set; }

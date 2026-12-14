@@ -2,7 +2,6 @@
 using AquaGuard.Models;
 using AquaGuard.Data;
 using AquaGuard.Devices.Equipment;
-using Microsoft.Data.Sqlite;
 
 namespace AquaGuard.Core
 {
@@ -13,34 +12,28 @@ namespace AquaGuard.Core
         private readonly DataTransitBus bus;
         private readonly Dictionary<string, Habitat> habitats;
         private readonly Func<Habitat, bool>? handleFeeding;
-        private readonly DataLogger? logger;
+        private readonly IHistoryReader? logger;
 
-        private readonly Dictionary<
-            (string, string),
-            SensorThresholds?>
-            sensorInputs = new();
-
-        private readonly Dictionary<string, string>
-            thresholdDirectories = new();
-
-        private readonly AlertManager alertManager = new();
-
-        private readonly List<AlarmTransition>
-            pendingAlarmHistory = new();
+        private readonly ThresholdConfiguration thresholdConfiguration = new();
+        private readonly SensorPollingService polling;
 
         public DataTransitBus Bus => bus;
 
         public IReadOnlyCollection<Habitat> Habitats =>
             habitats.Values;
 
-        internal bool SensorLoggingFailed { get; private set; }
+        internal bool SensorLoggingFailed => polling.SensorLoggingFailed;
 
-        internal bool AlarmLoggingFailed { get; private set; }
+        internal bool AlarmLoggingFailed => polling.AlarmLoggingFailed;
 
-        internal bool ThresholdConfigurationFailed { get; set; }
+        internal bool ThresholdConfigurationFailed
+        {
+            get => thresholdConfiguration.ConfigurationFailed;
+            set => thresholdConfiguration.ConfigurationFailed = value;
+        }
 
         internal IReadOnlyList<Alert> ActiveAlerts =>
-            alertManager.ActiveAlerts;
+            polling.ActiveAlerts;
 
         // CONSTRUCTORS
 
@@ -63,7 +56,7 @@ namespace AquaGuard.Core
             DataTransitBus bus,
             IEnumerable<Habitat> habitats,
             Func<Habitat, bool>? handleFeeding,
-            DataLogger? logger)
+            IAquaGuardStore? logger)
         {
             this.authentication = authentication;
             this.bus = bus;
@@ -73,6 +66,11 @@ namespace AquaGuard.Core
 
             this.handleFeeding = handleFeeding;
             this.logger = logger;
+            polling = new SensorPollingService(
+                bus,
+                thresholdConfiguration,
+                logger,
+                logger);
 
             controls = new EquipmentControlService(
                 authentication,
@@ -113,11 +111,15 @@ namespace AquaGuard.Core
         {
             ArgumentNullException.ThrowIfNull(habitat);
 
-            habitats.Add(
-                habitat.HabitatId,
-                habitat);
+            if (habitats.ContainsKey(habitat.HabitatId))
+            {
+                throw new ArgumentException(
+                    "Habitat is already registered.",
+                    nameof(habitat));
+            }
 
             RegisterEquipmentEndpoints(habitat);
+            habitats.Add(habitat.HabitatId, habitat);
         }
 
         private Habitat GetHabitat(string habitatId)
@@ -132,16 +134,27 @@ namespace AquaGuard.Core
 
         // EQUIPMENT ENDPOINT REGISTRATION
 
-        private void RegisterEquipmentEndpoints(
-            Habitat habitat)
+        private void RegisterEquipmentEndpoints(Habitat habitat)
         {
-            foreach (var equipment in habitat.Equipment)
+            var registered = new List<DeviceAddress>();
+
+            try
             {
-                bus.RegisterEndpoint(
-                    new EquipmentEndpoint(
-                        habitat,
-                        equipment,
-                        controls));
+                foreach (var equipment in habitat.Equipment)
+                {
+                    var endpoint = new EquipmentEndpoint(
+                        habitat, equipment, controls);
+
+                    bus.RegisterEndpoint(endpoint);
+                    registered.Add(endpoint.Address);
+                }
+            }
+            catch
+            {
+                foreach (var address in registered)
+                    bus.UnregisterEndpoint(address);
+
+                throw;
             }
         }
 
@@ -198,9 +211,7 @@ namespace AquaGuard.Core
                     $"Unknown sensor '{deviceId}'.");
             }
 
-            var key = (habitatId, deviceId);
-
-            if (sensorInputs.ContainsKey(key))
+            if (thresholdConfiguration.Contains(habitatId, deviceId))
             {
                 throw new InvalidOperationException(
                     "Sensor input is already registered.");
@@ -217,8 +228,9 @@ namespace AquaGuard.Core
 
             bus.RegisterEndpoint(endpoint);
 
-            sensorInputs.Add(
-                key,
+            thresholdConfiguration.Register(
+                habitatId,
+                deviceId,
                 thresholds);
         }
 
@@ -228,7 +240,7 @@ namespace AquaGuard.Core
             string habitatId,
             string directory)
         {
-            thresholdDirectories[habitatId] = directory;
+            thresholdConfiguration.RegisterDirectory(habitatId, directory);
         }
 
         internal void SetSensorThresholds(
@@ -255,38 +267,7 @@ namespace AquaGuard.Core
                     $"Unknown sensor '{deviceId}'.");
             }
 
-            var key = (habitatId, deviceId);
-
-            if (!sensorInputs.ContainsKey(key))
-            {
-                throw new InvalidOperationException(
-                    "Sensor input is not registered.");
-            }
-
-            if (thresholdDirectories.TryGetValue(
-                habitatId,
-                out string? directory))
-            {
-                var configuration =
-                    new Dictionary<string, SensorThresholds>();
-
-                foreach (var entry in sensorInputs)
-                {
-                    if (entry.Key.Item1 == habitatId &&
-                        entry.Value is { } existing)
-                    {
-                        configuration[entry.Key.Item2] = existing;
-                    }
-                }
-
-                configuration[deviceId] = thresholds;
-
-                HabitatFileSources.SaveThresholds(
-                    directory,
-                    configuration);
-            }
-
-            sensorInputs[key] = thresholds;
+            thresholdConfiguration.Set(habitatId, deviceId, thresholds);
         }
 
         internal SensorThresholds? GetSensorThresholds(
@@ -295,150 +276,15 @@ namespace AquaGuard.Core
         {
             authentication.RequireStaff();
 
-            return sensorInputs.GetValueOrDefault(
-                (habitatId, deviceId));
+            return thresholdConfiguration.Get(
+                habitatId, deviceId);
         }
 
         // SENSOR POLLING THROUGH DATA TRANSIT BUS
 
         public IReadOnlyList<SensorDisplay> PollHabitatSensors()
-        {
-            var readings = new List<SensorDisplay>();
+            => polling.Poll(habitats.Values);
 
-            List<LoggedSensorReading>? batch =
-                logger is null ? null : new();
-
-            foreach (var habitat in habitats.Values)
-            {
-                foreach (var sensor in habitat.Sensors)
-                {
-                    var address = new DeviceAddress(
-                        habitat.HabitatId,
-                        sensor.DeviceId);
-
-                    sensorInputs.TryGetValue(
-                        (habitat.HabitatId, sensor.DeviceId),
-                        out var thresholds);
-
-                    SensorReadingResponse response;
-
-                    if (bus.HasEndpoint(address))
-                    {
-                        response =
-                            bus.SendQuery<SensorReadingResponse>(
-                                new SensorReadingRequest(address));
-                    }
-                    else
-                    {
-                        response = new SensorReadingResponse(
-                            address,
-                            null,
-                            null,
-                            DateTimeOffset.UtcNow);
-                    }
-
-                    double? value = response.Value;
-
-                    DateTimeOffset timestamp =
-                        response.Timestamp;
-
-                    EnvironmentalSeverity? classification =
-                        value is double valid &&
-                        double.IsFinite(valid)
-                            ? thresholds?.Classify(valid)
-                            : null;
-
-                    if (classification is { } severity)
-                    {
-                        var transition = alertManager.Evaluate(
-                            habitat.HabitatId,
-                            sensor.DeviceId,
-                            severity,
-                            timestamp);
-
-                        if (logger is not null &&
-                            transition is not null)
-                        {
-                            pendingAlarmHistory.Add(transition);
-                        }
-                    }
-
-                    var display = new SensorDisplay(
-                        habitat.HabitatId,
-                        sensor.DeviceId,
-                        value)
-                    {
-                        SensorName = sensor.Name,
-                        Unit = response.Unit,
-                        Classification = classification
-                    };
-
-                    readings.Add(display);
-
-                    // Preserve existing telemetry subscribers
-                    // during the message bus migration.
-
-                    bus.Publish(new SystemMessage(
-                        TelemetryKind.SensorReading,
-                        display.HabitatId,
-                        display.DeviceId,
-                        value.HasValue
-                            ? display.Reading
-                            : null,
-                        timestamp.UtcDateTime));
-
-                    if (value is double measured &&
-                        double.IsFinite(measured))
-                    {
-                        batch?.Add(new LoggedSensorReading(
-                            display.HabitatId,
-                            display.DeviceId,
-                            measured,
-                            display.Unit,
-                            timestamp));
-                    }
-                }
-            }
-
-            // Persist sensor readings.
-
-            if (logger is not null &&
-                batch is { Count: > 0 })
-            {
-                try
-                {
-                    logger.LogSensorReadings(batch);
-
-                    SensorLoggingFailed = false;
-                }
-                catch (SqliteException)
-                {
-                    SensorLoggingFailed = true;
-                }
-            }
-
-            // Persist pending alarm transitions.
-
-            if (logger is not null &&
-                pendingAlarmHistory.Count > 0)
-            {
-                try
-                {
-                    logger.LogAlarmTransitions(
-                        pendingAlarmHistory);
-
-                    pendingAlarmHistory.Clear();
-
-                    AlarmLoggingFailed = false;
-                }
-                catch (SqliteException)
-                {
-                    AlarmLoggingFailed = true;
-                }
-            }
-
-            return readings;
-        }
 
         // LEGACY SENSOR COMMUNICATION
         // Preserved temporarily for compatibility.
@@ -616,7 +462,7 @@ namespace AquaGuard.Core
             var habitat = GetHabitat(habitatId);
 
             var dispenser = habitat.Equipment
-                .OfType<FoodDispenser>()
+                .OfType<IFeedingDevice>()
                 .SingleOrDefault();
 
             return dispenser is null

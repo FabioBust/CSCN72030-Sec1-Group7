@@ -1,9 +1,12 @@
 namespace AquaGuard.Devices.Equipment;
 
 public sealed class HeaterChiller(string deviceId, string habitatId, string name)
-    : Equipment(deviceId, habitatId, name)
+    : Equipment(deviceId, habitatId, name), ITemperatureControllable
 {
     public decimal? TargetTemperature { get; private set; }
+
+    void ITemperatureControllable.ValidateTarget(decimal target)
+        => ValidateTarget(target);
 
     public void SetTargetTemperature(decimal target)
     {

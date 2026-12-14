@@ -1,12 +1,10 @@
-﻿using System;
+using System;
 using System.Globalization;
-using AquaGuard.Devices;
 using AquaGuard.Models;
-using AquaGuard.Devices;
 
 namespace AquaGuard.Devices.Sensors
 {
-    public class PHSensor : DeviceBase
+    public class PHSensor : Sensor
     {
         public double? CurrentPH { get; private set; }
 

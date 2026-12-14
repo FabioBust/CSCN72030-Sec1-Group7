@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Globalization;
 using AquaGuard.Data;
@@ -7,7 +7,7 @@ namespace AquaGuard.Devices.Sensors
 {
     public class TemperatureSensor : Sensor
     {
-        private readonly FileDataProvider _dataProvider;
+        private readonly IDataProvider _dataProvider;
 
         public const string Unit = "°C";
 
@@ -19,7 +19,7 @@ namespace AquaGuard.Devices.Sensors
             string deviceId,
             string habitatId,
             string name,
-            FileDataProvider dataProvider)
+            IDataProvider dataProvider)
             : base(deviceId, habitatId, name)
         {
             _dataProvider = dataProvider

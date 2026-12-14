@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using AquaGuard.Data;
 using AquaGuard.Devices;
 using AquaGuard.Devices.Equipment;
@@ -13,12 +12,16 @@ public static class HabitatFileSources
 {
     public static void Load(Hub hub, string root) => Load(hub, root, null);
 
-    internal static void Load(Hub hub, string root, DataLogger? logger)
+    internal static void Load(Hub hub, string root, IFeedingHistory? logger)
     {
         foreach (string directory in Directory.GetDirectories(root).Order())
         {
             var habitat = new Habitat(Path.GetFileName(directory), Path.GetFileName(directory));
-            var thresholds = LoadThresholds(hub, directory);
+            var thresholds = ThresholdFileStore.Load(
+                directory, out bool configurationFailed);
+
+            if (configurationFailed)
+                hub.ThresholdConfigurationFailed = true;
             habitat.AddEquipment(new CirculationPump("circulation-pump", habitat.HabitatId, "Circulation pump"));
             habitat.AddEquipment(new FilterSystem("filter-system", habitat.HabitatId, "Filter system"));
             habitat.AddEquipment(new Aerator("aerator", habitat.HabitatId, "Aerator"));
@@ -81,67 +84,12 @@ public static class HabitatFileSources
     }
 
 
+    // Compatibility entry point for existing callers.
     internal static void SaveThresholds(
         string directory,
         Dictionary<string, SensorThresholds> thresholds)
-    {
-        if (thresholds.Values.Any(value => !value.IsValid))
-        {
-            throw new ArgumentException(
-                "Invalid sensor threshold values.");
-        }
+        => ThresholdFileStore.SaveThresholds(directory, thresholds);
 
-        string path = Path.Combine(
-            directory, "thresholds.json");
-
-        string temporaryPath = Path.Combine(
-            directory, $"{Guid.NewGuid()}.tmp");
-
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true
-        };
-
-        string json = JsonSerializer.Serialize(
-            thresholds, options);
-
-        try
-        {
-            File.WriteAllText(temporaryPath, json);
-
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
-    }
-
-
-    private static Dictionary<string, SensorThresholds> LoadThresholds(Hub hub, string directory)
-    {
-        string path = Path.Combine(directory, "thresholds.json");
-        if (File.Exists(path))
-        {
-            try
-            {
-                var thresholds = JsonSerializer.Deserialize<Dictionary<string, SensorThresholds>>(File.ReadAllText(path));
-                if (thresholds is not null && thresholds.Values.All(value => value is { IsValid: true }))
-                    return thresholds;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-            {
-                // The monitoring view reports the invalid or unreadable configuration.
-            }
-
-            hub.ThresholdConfigurationFailed = true;
-        }
-
-        return [];
-    }
 
     private sealed record FileSensor(string DeviceId, string HabitatId, string Name) : IDevice;
 }
