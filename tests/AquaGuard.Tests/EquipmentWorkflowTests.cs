@@ -40,18 +40,23 @@ public sealed class EquipmentWorkflowTests
             bus.TelemetryReceived += message =>
                 published.Add(message.Value);
 
-            var hub = new Hub(auth, bus, [habitat]);
+            var hub = new Hub(
+                auth,
+                bus,
+                [habitat],
+                null,
+                logger);
 
             Assert.ThrowsExactly<UnauthorizedAccessException>(
-                () => hub.SetHeaterTarget("reef", "heater", 22.5m, logger));
+                () => hub.SetHeaterTarget("reef", "heater", 22.5m));
 
             Assert.IsTrue(auth.TrySignIn("test-code"));
 
-            hub.SetHeaterTarget("reef", "heater", 22.5m, logger);
-            hub.SetHeaterTarget("reef", "heater", 22.5m, logger);
+            hub.SetHeaterTarget("reef", "heater", 22.5m);
+            hub.SetHeaterTarget("reef", "heater", 22.5m);
 
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(
-                () => hub.SetHeaterTarget("reef", "heater", 22.25m, logger));
+                () => hub.SetHeaterTarget("reef", "heater", 22.25m));
 
             Assert.AreEqual(22.5m, heater.TargetTemperature);
 
@@ -247,16 +252,21 @@ public sealed class EquipmentWorkflowTests
         bus.TelemetryReceived += message =>
             published.Add(message.Value);
 
-        var hub = new Hub(auth, bus, [habitat]);
-
-        Assert.IsTrue(auth.TrySignIn("test-code"));
-
         // SQLite cannot open a database when the
         // configured filename is a directory.
         var logger = new DataLogger(AppContext.BaseDirectory);
 
+        var hub = new Hub(
+            auth,
+            bus,
+            [habitat],
+            null,
+            logger);
+
+        Assert.IsTrue(auth.TrySignIn("test-code"));
+
         Assert.ThrowsExactly<SqliteException>(
-            () => hub.SetHeaterTarget("reef", "heater", 23m, logger));
+            () => hub.SetHeaterTarget("reef", "heater", 23m));
 
         Assert.AreEqual(22.5m, heater.TargetTemperature);
         Assert.HasCount(0, published);

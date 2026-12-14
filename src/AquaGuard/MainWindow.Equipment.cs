@@ -17,7 +17,6 @@ namespace AquaGuard;
 public partial class MainWindow
 {
     // EQUIPMENT ICONS
-    // Same vector symbols used by the staff dashboard.
 
     private const string PumpIcon =
         "M 12,12 C 4,10 3,2 9,2 " +
@@ -934,7 +933,6 @@ public partial class MainWindow
             HorizontalAlignment.Stretch;
 
         Grid.SetColumn(input, 1);
-
         Grid.SetColumn(plus, 2);
 
         grid.Children.Add(minus);
@@ -1328,8 +1326,8 @@ public partial class MainWindow
         Button button)
     {
         // Keep the original Button type and Click handler.
-        // The switch appearance is determined by actual
-        // device state, not by optimistic UI changes.
+        // The switch appearance is determined by reported
+        // equipment telemetry, not optimistic UI changes.
 
         button.Template = equipmentSwitchTemplate;
 
@@ -1598,34 +1596,27 @@ public partial class MainWindow
         }
     }
 
-    // LIVE EQUIPMENT REFRESH
+    // LIVE EQUIPMENT REFRESH THROUGH MESSAGE BUS TELEMETRY
 
     private void RefreshEquipmentPanel()
     {
         if (!equipmentPanelInitialized)
             return;
 
-        var equipment = SelectedHabitat?.Equipment;
+        var pump =
+            GetSelectedEquipmentStatus<CirculationPump>();
 
-        var pump = equipment?
-            .OfType<CirculationPump>()
-            .SingleOrDefault();
+        var aerator =
+            GetSelectedEquipmentStatus<Aerator>();
 
-        var aerator = equipment?
-            .OfType<Aerator>()
-            .SingleOrDefault();
+        var heater =
+            GetSelectedEquipmentStatus<HeaterChiller>();
 
-        var heater = equipment?
-            .OfType<HeaterChiller>()
-            .SingleOrDefault();
+        var filter =
+            GetSelectedEquipmentStatus<FilterSystem>();
 
-        var filter = equipment?
-            .OfType<FilterSystem>()
-            .SingleOrDefault();
-
-        var feeder = equipment?
-            .OfType<FoodDispenser>()
-            .SingleOrDefault();
+        var feeder =
+            GetSelectedEquipmentStatus<FoodDispenser>();
 
         // Requested values in the text boxes and sliders
         // are deliberately not overwritten during polling.
@@ -1634,14 +1625,14 @@ public partial class MainWindow
         {
             pumpLiveValue.Text = pump is null
                 ? "—"
-                : $"{(pump.IsOn ? pump.SpeedPercentage : 0)}%";
+                : $"{(pump.IsOn == true ? pump.Percentage ?? 0 : 0)}%";
         }
 
         if (aeratorLiveValue is not null)
         {
             aeratorLiveValue.Text = aerator is null
                 ? "—"
-                : $"{(aerator.IsOn ? aerator.OutputPercentage : 0)}%";
+                : $"{(aerator.IsOn == true ? aerator.Percentage ?? 0 : 0)}%";
         }
 
         double? temperature =
@@ -1668,27 +1659,27 @@ public partial class MainWindow
 
         UpdateEquipmentBadge(
             pumpStateBadge,
-            pump is null
+            pump?.IsOn is not bool pumpOn
                 ? "Unavailable"
-                : pump.IsOn ? "On" : "Off");
+                : pumpOn ? "On" : "Off");
 
         UpdateEquipmentBadge(
             aeratorStateBadge,
-            aerator is null
+            aerator?.IsOn is not bool aeratorOn
                 ? "Unavailable"
-                : aerator.IsOn ? "On" : "Off");
+                : aeratorOn ? "On" : "Off");
 
         UpdateEquipmentBadge(
             filterStateBadge,
-            filter is null
+            filter?.IsOn is not bool filterOn
                 ? "Unavailable"
-                : filter.IsOn ? "On" : "Off");
+                : filterOn ? "On" : "Off");
 
         UpdateEquipmentBadge(
             feederStateBadge,
-            feeder is null
+            feeder?.IsEnabled is not bool feederEnabled
                 ? "Unavailable"
-                : feeder.IsEnabled
+                : feederEnabled
                     ? "Enabled"
                     : "Disabled");
 
@@ -1704,27 +1695,27 @@ public partial class MainWindow
         FeederToggle.Tag =
             feeder?.IsEnabled == true ? "On" : "Off";
 
-        PumpToggle.Content = pump is null
+        PumpToggle.Content = pump?.IsOn is null
             ? "Unavailable"
-            : pump.IsOn
+            : pump.IsOn == true
                 ? "Turn pump off"
                 : "Turn pump on";
 
-        AeratorToggle.Content = aerator is null
+        AeratorToggle.Content = aerator?.IsOn is null
             ? "Unavailable"
-            : aerator.IsOn
+            : aerator.IsOn == true
                 ? "Turn aerator off"
                 : "Turn aerator on";
 
-        FilterToggle.Content = filter is null
+        FilterToggle.Content = filter?.IsOn is null
             ? "Unavailable"
-            : filter.IsOn
+            : filter.IsOn == true
                 ? "Turn filter off"
                 : "Turn filter on";
 
-        FeederToggle.Content = feeder is null
+        FeederToggle.Content = feeder?.IsEnabled is null
             ? "Unavailable"
-            : feeder.IsEnabled
+            : feeder.IsEnabled == true
                 ? "Disable dispenser"
                 : "Enable dispenser";
     }
